@@ -27,6 +27,7 @@ panel is named after the column.
 \examples{
 tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
 meta <- data.frame(label = tr$tip.label, score = c(1, 2, 3, 4))
-p <- ggtree::ggtree(tr) \%<+\% meta
+p <- ggtree::ggtree(tr)
+p$data$score <- meta$score[match(p$data$label, meta$label)]
 p + facet_tip_metric("score")
 }

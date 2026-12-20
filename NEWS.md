@@ -1,4 +1,6 @@
-# ggtreeClonal 0.0.1.004
+# ggtreeClonal 0.0.1.005
+
++ fix examples that used `%<+%` without attaching ggtree and drop the unused `grid` import (2026-12-20, Sun)
 
 + add scenario tests for single-cell CNV clone trees, lineage tracing and immune repertoires (as generic column values), ship example tree/annotation tables, and rewrite README/vignette around the generic workflow (2026-12-20, Sun)
 

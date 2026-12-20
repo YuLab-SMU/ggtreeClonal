@@ -14,7 +14,8 @@
 #' tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
 #' meta <- data.frame(label = tr$tip.label,
 #'                    clone = c("X", "X", "X", "Y"))
-#' p <- ggtree::ggtree(tr) %<+% meta
+#' p <- ggtree::ggtree(tr)
+#' p$data$clone <- meta$clone[match(p$data$label, meta$label)]
 #' p + geom_clone_label(size = TRUE)
 geom_clone_label <- function(clone = "clone", size = FALSE, ...) {
     structure(list(clone = clone, size = size, params = list(...)),

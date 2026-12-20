@@ -1,6 +1,6 @@
 Package: ggtreeClonal
 Title: Visualize Clonal Lineage Trees with 'ggtree'
-Version: 0.0.1.004
+Version: 0.0.1.005
 Authors@R: c(
     person(given = "Guangchuang", family = "Yu",
            email = "guangchuangyu@gmail.com",
@@ -18,7 +18,6 @@ Depends:
 Imports:
     ggplot2,
     ggtree (>= 4.5.2.009),
-    grid,
     rlang,
     stats,
     treeio (>= 1.39.1.007),

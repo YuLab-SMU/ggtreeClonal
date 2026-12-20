@@ -27,6 +27,7 @@ with \code{\link[ggtree:geom_hilight]{ggtree::geom_hilight()}}.
 tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
 meta <- data.frame(label = tr$tip.label,
                    clone = c("X", "X", "X", "Y"))
-p <- ggtree::ggtree(tr) \%<+\% meta
+p <- ggtree::ggtree(tr)
+p$data$clone <- meta$clone[match(p$data$label, meta$label)]
 p + geom_clone_highlight()
 }

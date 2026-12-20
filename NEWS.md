@@ -1,4 +1,6 @@
-# ggtreeClonal 0.0.1.008
+# ggtreeClonal 0.0.1.009
+
++ `geom_clone_multiome()` draws multiple numeric/discrete per-tip tracks from a single annotation table; `geom_state_uncertainty()` draws ancestral-state posterior pies at internal nodes from caller-supplied probabilities (2026-12-20, Sun)
 
 + `clone_shared()` and `geom_clone_shared()` visualise clones shared across groups/patients; `tip_order()` and `align_tip_tracks()` provide a shared tip order for annotations and fruit layers (2026-12-20, Sun)
 

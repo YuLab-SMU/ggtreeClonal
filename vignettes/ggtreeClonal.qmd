@@ -43,6 +43,9 @@ The package provides:
   compute and display root-to-node distances and any numeric tip metric;
 * `geom_clone_assignment()` to display clone identity and posterior
   uncertainty as tip-aligned tracks;
+* `geom_clone_multiome()` to draw several numeric/discrete per-tip tracks from
+  one annotation table, and `geom_state_uncertainty()` to draw ancestral-state
+  posterior pies at internal nodes from caller-supplied probabilities;
 * `clone_shared()` and `geom_clone_shared()` to detect and display clones
   shared across groups or patients, and `tip_order()` /
   `align_tip_tracks()` to give tracks and annotations a common tip order;
@@ -148,6 +151,55 @@ post <- matrix(c(0.9, 0.8, 0.1, 0.2,
 q + geom_clone_assignment(mode = "stack", posterior = post)
 q + geom_clone_assignment(mode = "both", posterior = post,
                           palette = c(C1 = "#E69F00", C2 = "#56B4E9"))
+```
+
+# Multi-modal per-tip annotation
+
+`geom_clone_multiome()` aligns several modalities to the tips from one table.
+Numeric columns are drawn as bars and discrete columns as points at a constant
+x, with the value mapped to colour and fill. `columns` selects the modalities,
+`palette` colours them and `label_columns` adds text beside a track. The
+tracks stack outward without facets, so the same call works on circular
+layouts. Only the supplied table is read: no single-cell object is parsed and
+no clustering or differential expression is run.
+
+```{r}
+#| label: multiome
+tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
+q <- ggtree(tr)
+ann <- data.frame(label = c("a", "b", "c", "d"),
+                  score = c(0.1, 0.4, 0.6, 0.9),
+                  state = c("S1", "S1", "S2", "S2"),
+                  stringsAsFactors = FALSE)
+q + geom_clone_multiome(ann)
+q + geom_clone_multiome(ann, columns = "score")
+q + geom_clone_multiome(ann,
+                        palette = list(score = "#E69F00",
+                                       state = c(S1 = "grey50", S2 = "black")),
+                        label_columns = "score")
+ggtree(tr, layout = "circular") + geom_clone_multiome(ann)
+```
+
+# Ancestral-state uncertainty
+
+`geom_state_uncertainty()` places a pie at each internal node from a wide
+table of state probabilities supplied by the caller. Probabilities are
+normalised to sum to one per row, and rows for nodes absent from the tree are
+ignored. `palette` sets the state colours and `width`/`height` size the pies.
+No ancestral-state reconstruction or stochastic mapping is performed here —
+the probabilities must already have been computed elsewhere.
+
+```{r}
+#| label: state-uncertainty
+tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
+q <- ggtree(tr)
+inner <- data.frame(node = c(5, 6, 7),
+                    stateA = c(0.7, 0.4, 0.9),
+                    stateB = c(0.3, 0.6, 0.1))
+q + geom_state_uncertainty(inner)
+q + geom_state_uncertainty(inner, width = 0.12, height = 0.12,
+                           palette = c(stateA = "#E69F00",
+                                       stateB = "#56B4E9"))
 ```
 
 # Clones shared across groups or patients

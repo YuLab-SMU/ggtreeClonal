@@ -5,34 +5,84 @@
 added to a plot with `+`; generic primitives live in `ggtree`, and tree data
 input and output live in `treeio` and `tidytree`.
 
+The same functions apply to clonal lineage trees of any kind: single-cell
+clone/CNV trees, lineage tracing and barcode clone trees, and immune
+repertoire lineage trees. Clone identity, state, events and root labels are
+just columns and values in the tree data, not domain-specific arguments.
+
 ## Example
 
 ```r
 library(ggtree)
 library(ggtreeClonal)
+library(treeio)
 
-tr <- ape::read.tree(text = "(((A:2,B:3):1,C:2):1,(D:2,E:3):1);")
-meta <- data.frame(
-    label = tr$tip.label,
-    clone = c("clone_1", "clone_1", "clone_2", "clone_3", "clone_3"),
-    score = c(0.1, 0.4, 0.7, 0.2, 0.9)
-)
+# Example data shipped with the package: a two-tree table and a clone
+# annotation table for the first tree (tips A-E).
+trees <- treeio::read.treetable(
+    system.file("extdata", "clonal_trees.tsv", package = "ggtreeClonal"))
+annot <- read_clonal(
+    system.file("extdata", "clonal_annotation.tsv", package = "ggtreeClonal"))
 
-p <- ggtree(tr) %<+% meta +
-    geom_clone_root()
+trees
+annot
 
-p + facet_root_distance() + facet_clone_size() + facet_tip_metric("score")
+tree <- trees[["T1"]]
+p <- ggtree(tree) %<+% annot
+
+# Root, root distances and a per-tip metric
+p + geom_clone_root()
+p + facet_root_distance()
+p + facet_tip_metric("abundance")
+root_distance(tree)
+
+# Clone abundance, highlights and clade labels
+clone_size(p)
+clone_size(p, weight = "abundance")
+p + geom_clone_highlight(alpha = 0.2) + geom_clone_label(size = TRUE)
+p + facet_clone_size()
+
+# Branch events (the column may also be a list column)
+p + geom_branch_event("event")
+
+# Discrete state transitions: the state is needed on every node, so fill
+# the internal nodes before calling ggtree::geom_transition().
+d <- p$data
+d$state[!d$isTip] <- "Old"
+p_state <- p
+p_state$data <- d
+p_state + ggtree::geom_transition("state")
+ggtree::transition_summary(p_state, "state")
+
+# One plot with all layers
+p +
+    geom_clone_root() +
+    geom_branch_event("event") +
+    geom_clone_highlight(alpha = 0.2) +
+    geom_clone_label(size = TRUE) +
+    facet_root_distance() +
+    facet_clone_size() +
+    facet_tip_metric("abundance")
+
+# Write and read annotation tables
+out <- tempfile(fileext = ".tsv")
+write_clonal(annot, out)
+read_clonal(out)
 ```
 
 ## Layers and helpers
 
 - `geom_clone_root()` marks the root of a clonal lineage tree, labelling it
   `"Root"` by default. A node whose tree-data label equals the `label`
-  argument is preferred; otherwise the tree root is used.
+  argument is preferred; otherwise the tree root is used. Pass another label,
+  such as `"Founder"` (lineage tracing) or `"Germline"` (immune repertoires),
+  to annotate that node instead.
 - `root_distance()` computes the cumulative branch length from the root to
-  every node. Branch lengths are unit-agnostic.
+  every node. Branch lengths are unit-agnostic: mutations, substitutions per
+  site or time units all work.
 - `facet_root_distance()` adds a horizontal bar panel aligned with the tree
-  tips showing the root distance of every tip.
+  tips showing the root distance of every tip. A tree-data column can be
+  used instead with `column`.
 - `facet_tip_metric()` adds a horizontal bar panel aligned with the tree tips
   for any numeric per-tip column.
 - `geom_branch_event()` marks and labels events (for example mutations or
@@ -46,14 +96,16 @@ p + facet_root_distance() + facet_clone_size() + facet_tip_metric("score")
   showing the abundance of each tip's clone.
 - `read_clonal()` and `write_clonal()` read and write clone annotation tables.
 
-Discrete state transitions along branches (for example cell types or states)
-are drawn with `ggtree::geom_transition()` and summarised with
-`ggtree::transition_summary()`.
+Discrete state transitions along branches (for example cell types, CNV states
+or isotypes) are drawn with `ggtree::geom_transition()` and summarised with
+`ggtree::transition_summary()`. Immune-repertoire terms such as `"Germline"`
+and `isotype` are only root labels and column values passed to the same
+generic functions; there is no immune-specific API.
 
 ## Install
 
 ```r
-# install ggtree and treeio from Bioconductor first
+# install ggtree (>= 4.5.2.009) and treeio (>= 1.39.1.007) from Bioconductor first
 BiocManager::install(c("ggtree", "treeio"))
 remotes::install_github("YuLab-SMU/ggtreeClonal")
 ```

@@ -1,4 +1,6 @@
-# ggtreeClonal 0.0.1.003
+# ggtreeClonal 0.0.1.004
+
++ add scenario tests for single-cell CNV clone trees, lineage tracing and immune repertoires (as generic column values), ship example tree/annotation tables, and rewrite README/vignette around the generic workflow (2026-12-20, Sun)
 
 + generalize the API to domain-neutral names (`geom_clone_root()`, `root_distance()`, `facet_root_distance()`, `geom_branch_event()`), add `facet_tip_metric()`, `geom_clone_highlight()`, `geom_clone_label()`, and use `ggtree::geom_transition()` for discrete state transitions (2026-12-20, Sun)
 

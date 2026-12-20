@@ -1,0 +1,6 @@
+label	clone	state	event	abundance
+A	cl1	Old	A123G	5
+B	cl1	New	B456T	3
+C	cl2	Old		2
+D	cl3	New	C789A	4
+E	cl3	Old		1

@@ -23,6 +23,7 @@ knitr::opts_chunk$set(
 library(ggtreeClonal)
 library(ggtree)
 library(ggplot2)
+library(treeio)
 ```
 
 # Introduction
@@ -43,28 +44,38 @@ The package provides:
 * `geom_branch_event()` to mark branch events along branches;
 * `geom_clone_highlight()` and `geom_clone_label()` to highlight and label
   the clade of every clone;
-* `clone_size()` and `facet_clone_size()` to display clone abundance.
+* `clone_size()` and `facet_clone_size()` to display clone abundance;
+* `read_clonal()` and `write_clonal()` to read and write annotation tables.
 
 Discrete state transitions along branches are handled by
 `ggtree::geom_transition()`, and counted by `ggtree::transition_summary()`.
 
-# Quick start
+# Example data
 
-Build a small synthetic lineage tree with branch lengths and attach clone
-labels and a numeric per-tip metric to the tips:
+The package ships a small example: a table of two trees (`T1` and `T2`) and a
+clone annotation table for the tips of `T1`. Tree tables are read with
+`treeio::read.treetable()`, and clone annotation tables with `read_clonal()`.
+
+```{r}
+#| label: example-data
+trees <- treeio::read.treetable(
+    system.file("extdata", "clonal_trees.tsv", package = "ggtreeClonal"))
+annot <- read_clonal(
+    system.file("extdata", "clonal_annotation.tsv", package = "ggtreeClonal"))
+
+trees
+annot
+```
+
+`read.treetable()` returns a list of `treedata` objects, one per row, named
+by the `tree_id` column. We attach the annotation table to the first tree
+with the `ggtree` pipe and build a plot:
 
 ```{r}
 #| label: quick-start
-tr <- ape::read.tree(text = "(((A:2,B:3):1,C:2):1,(D:2,E:3):1);")
-meta <- data.frame(
-    label = tr$tip.label,
-    clone = c("clone_1", "clone_1", "clone_2", "clone_3", "clone_3"),
-    score = c(0.1, 0.4, 0.7, 0.2, 0.9)
-)
-
-p <- ggtree(tr) %<+% meta +
-    geom_clone_root()
-p
+tree <- trees[["T1"]]
+p <- ggtree(tree) %<+% annot
+p + geom_clone_root()
 ```
 
 # Root distance and per-tip metrics
@@ -72,19 +83,21 @@ p
 `root_distance()` returns the cumulative branch length from the root to
 every node, in whatever unit the branch lengths use. `facet_root_distance()`
 draws the distance of every tip in a panel aligned with the tree tips, and
-`facet_tip_metric()` does the same for any numeric per-tip column.
+`facet_tip_metric()` does the same for any numeric per-tip column (here the
+`abundance` column of the annotation table).
 
 ```{r}
 #| label: root-distance
-head(root_distance(tr))
+head(root_distance(tree))
 p + facet_root_distance()
-p + facet_tip_metric("score")
+p + facet_tip_metric("abundance")
 ```
 
 # Clone abundance, highlights and labels
 
-`clone_size()` counts the tips assigned to each clone. `facet_clone_size()`
-draws the abundance of each tip's clone in a panel aligned with the tree.
+`clone_size()` counts the tips assigned to each clone, or sums a per-tip
+weight column when `weight` is supplied. `facet_clone_size()` draws the
+abundance of each tip's clone in a panel aligned with the tree.
 `geom_clone_highlight()` highlights the clade of every clone at the most
 recent common ancestor of its tips, and `geom_clone_label()` places a label
 there; with `size = TRUE` the label includes the number of tips.
@@ -92,7 +105,9 @@ there; with `size = TRUE` the label includes the number of tips.
 ```{r}
 #| label: clones
 clone_size(p)
-p + facet_root_distance() + facet_clone_size()
+clone_size(p, weight = "abundance")
+p + facet_clone_size()
+p + facet_clone_size(weight = "abundance")
 p + geom_clone_highlight(alpha = 0.2) + geom_clone_label(size = TRUE)
 ```
 
@@ -100,20 +115,17 @@ p + geom_clone_highlight(alpha = 0.2) + geom_clone_label(size = TRUE)
 
 `geom_branch_event()` marks a tree-data column of events at the branch
 midpoints. The column may be a list column, in which case the non-missing,
-non-empty elements of each entry are joined with `"; "`:
+non-empty elements of each entry are joined with `"; "`. Here the annotation
+table has an `event` column, with empty entries for tips without an event.
 
 ```{r}
 #| label: branch-event
-d <- p$data
-d$event <- NA_character_
-d$event[d$node == 1] <- "A123G"
-d$event[d$node == 2] <- "C456T"
-p_event <- p
-p_event$data <- d
-p_event + geom_branch_event("event")
+p + geom_branch_event("event")
 
+# A list column of events can be used the same way.
+d <- p$data
 d$events <- vector("list", nrow(d))
-d$events[[1]] <- c("A123G", "C456T")
+d$events[[which(d$node == 8)]] <- c("A123G", "C456T")
 p_list <- p
 p_list$data <- d
 p_list + geom_branch_event("events")
@@ -122,18 +134,50 @@ p_list + geom_branch_event("events")
 # Discrete state transitions
 
 State transitions along branches are drawn with `ggtree::geom_transition()`.
-The state must be present on internal nodes as well as on tips:
+The state must be present on internal nodes as well as on tips, for example
+from ancestral state reconstruction. The example annotation only annotates
+tips, so we fill the internal nodes with the ancestral state `"Old"` first:
 
 ```{r}
 #| label: transitions
 d <- p$data
-d$state <- "A"
-root <- d$node[d$parent == d$node]
-kids <- setdiff(d$node[d$parent == root], root)
-clade <- c(kids[1], d$node[d$parent == kids[1]])
-d$state[d$node %in% clade] <- "B"
+d$state[!d$isTip] <- "Old"
 p_state <- p
 p_state$data <- d
 p_state + ggtree::geom_transition("state")
 ggtree::transition_summary(p_state, "state")
 ```
+
+# Combining layers and writing tables
+
+All layers compose in a single plot. `write_clonal()` writes an annotation
+table back to disk and `read_clonal()` reads it again.
+
+```{r}
+#| label: combined
+p +
+    geom_clone_root() +
+    geom_branch_event("event") +
+    geom_clone_highlight(alpha = 0.2) +
+    geom_clone_label(size = TRUE) +
+    facet_root_distance() +
+    facet_clone_size() +
+    facet_tip_metric("abundance")
+
+out <- tempfile(fileext = ".tsv")
+write_clonal(annot, out)
+read_clonal(out)
+```
+
+# Other clonal lineage trees
+
+Nothing in the API is specific to one experimental system. For a lineage
+tracing or barcode clone tree, give the root node the label `"Founder"` and
+call `geom_clone_root(label = "Founder")`. For an immune repertoire lineage
+tree, label the root `"Germline"`, put the isotype in an `isotype` column and
+the mutation site in a `site` column, then use the same generic functions:
+`ggtree::geom_transition("isotype")` and `geom_branch_event("site")`.
+`"Germline"`, `"isotype"` and `"site"` are only labels and column values,
+not a dedicated immune API. Single-cell clone/CNV trees work the same way
+with a clone column, a `cnv_state` column on every node and a branch event
+column such as `cnv_event`.

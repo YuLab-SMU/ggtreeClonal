@@ -1,4 +1,6 @@
-# ggtreeClonal 0.0.1.006
+# ggtreeClonal 0.0.1.007
+
++ `geom_tip_metric()` gains `transform`, `limits`, `error` and mergeable aesthetic mappings; new `geom_clone_assignment()` visualises clone identity and posterior uncertainty as tip-aligned layers (2026-12-20, Sun)
 
 + `geom_root_distance()`, `geom_clone_size()` and `geom_tip_metric()` now draw tip-aligned layers with `ggtreeExtra::geom_fruit()` (no facet; rectangular and circular layouts supported) instead of `facet_plot()`; the functions were renamed from `facet_*()` (2026-12-20, Sun)
 

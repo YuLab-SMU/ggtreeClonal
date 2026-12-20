@@ -4,7 +4,15 @@
 \alias{geom_tip_metric}
 \title{Tip metric layer drawn alongside the tree tips}
 \usage{
-geom_tip_metric(column, geom = ggplot2::geom_col, ...)
+geom_tip_metric(
+  column,
+  geom = ggplot2::geom_col,
+  transform = c("identity", "log10", "log2", "sqrt"),
+  limits = NULL,
+  error = NULL,
+  ...,
+  palette = NULL
+)
 }
 \arguments{
 \item{column}{name of a numeric column in the tree data.}
@@ -13,8 +21,43 @@ geom_tip_metric(column, geom = ggplot2::geom_col, ...)
 \code{\link[ggplot2:geom_col]{ggplot2::geom_col()}}. Pass a bare function name such as \code{geom_col},
 \code{geom_col()} or \code{ggplot2::geom_col}, or the name as a string.}
 
+\item{transform}{transformation applied to the tip values before drawing.
+One of \code{"identity"} (default), \code{"log10"}, \code{"log2"} or \code{"sqrt"}.
+For a log transform the standard logarithm is used when every value is
+positive; otherwise a symlog-style \code{sign(x) * log(abs(x) + 1)} is used
+for the whole vector so that zero and negative values stay finite.
+For \code{sqrt} the standard square root is used when all values are
+non-negative; otherwise \code{sign(x) * sqrt(abs(x))} is used. The transformed
+numbers are stored in the \code{value} column of the layer data.}
+
+\item{limits}{optional length-2 numeric vector giving the x range of this
+track, e.g. \code{c(0, 1)} for a fraction. It is merged into
+\code{geom_fruit(axis.params = list(limits = ...))}, which only feeds the
+track's pseudo-axis break range in \code{get_continuous_norm()}; it never
+changes the tree coordinates. Do not use \code{xlim()} or \verb{scale_x_*()} for
+this: those act on the shared tree x scale (upstream ggtreeExtra issues
+#17/#23/#35). If \code{axis.params} is also supplied through \code{...}, the
+user's \code{axis.params$limits} takes precedence.}
+
+\item{error}{optional error specification. Either a single column name
+(a per-tip standard error; whiskers are drawn at \code{value - se} and
+\code{value + se} on the transformed scale) or a length-2 character vector
+\code{c("lower_col", "upper_col")} giving precomputed bounds (transformed
+with the same \code{transform}). An extra line range is drawn in the same tip
+region. It inherits \code{offset}, \code{pwidth} and \code{position} but deliberately
+receives neither \code{axis.params} nor \code{limits} (upstream position bug when
+a limits-bearing track is combined with an errorbar). The bounds are
+passed through the \code{value} channel so \code{geom_fruit()} normalises them to
+the same scale as the main bar (upstream \code{geom_errorbar} does not
+normalise \code{xmin}/\code{xmax}).}
+
 \item{...}{additional arguments passed to \code{\link[ggtreeExtra:geom_fruit]{ggtreeExtra::geom_fruit()}},
-such as \code{offset}, \code{pwidth}, \code{width} or \code{axis.params}.}
+such as \code{offset}, \code{pwidth}, \code{width}, \code{axis.params} or \code{mapping}. A
+\code{mapping} supplied here is merged with the base \code{aes(x = value, y = label)} rather than replacing it, so \code{aes(colour = grp)} works
+alongside the tip-metric aesthetics (upstream issue #27).}
+
+\item{palette}{optional named vector of colours applied to the \code{fill} or
+\code{colour} aesthetic of the layer.}
 }
 \value{
 a layer that can be added to a \code{ggtree} plot with \code{+}.
@@ -27,8 +70,15 @@ rectangular, circular and other tree layouts.
 }
 \examples{
 tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
-meta <- data.frame(label = tr$tip.label, score = c(1, 2, 3, 4))
 p <- ggtree::ggtree(tr)
-p$data$score <- meta$score[match(p$data$label, meta$label)]
+labs <- c("a", "b", "c", "d")
+idx <- match(p$data$label, labs)
+p$data$score <- ifelse(p$data$isTip, c(0.1, 0.4, 0.6, 0.9)[idx], NA_real_)
+p$data$se <- ifelse(p$data$isTip, c(0.05, 0.05, 0.05, 0.05)[idx], NA_real_)
+p$data$lo <- ifelse(p$data$isTip, c(0.05, 0.35, 0.55, 0.85)[idx], NA_real_)
+p$data$hi <- ifelse(p$data$isTip, c(0.15, 0.45, 0.65, 0.95)[idx], NA_real_)
 p + geom_tip_metric("score")
+p + geom_tip_metric("score", transform = "log10", limits = c(0, 1))
+p + geom_tip_metric("score", error = "se")
+p + geom_tip_metric("score", error = c("lo", "hi"))
 }

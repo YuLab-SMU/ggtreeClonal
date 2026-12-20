@@ -404,7 +404,8 @@ test_that("the exported API uses domain-neutral names", {
                        "facet_clone_size") %in% exports))
     expect_true(all(c("geom_clone_root", "root_distance",
                       "geom_root_distance", "geom_branch_event",
-                      "geom_tip_metric", "geom_clone_highlight",
+                      "geom_tip_metric", "geom_clone_assignment",
+                      "geom_clone_highlight",
                       "geom_clone_label", "clone_size",
                       "geom_clone_size", "read_clonal",
                       "write_clonal") %in% exports))

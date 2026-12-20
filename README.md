@@ -70,6 +70,61 @@ write_clonal(annot, out)
 read_clonal(out)
 ```
 
+## Transformed, bounded tip metrics with error bars
+
+`geom_tip_metric()` can transform a per-tip column, fix the track's x range,
+and add error whiskers. `transform` is one of `"identity"`, `"log10"`,
+`"log2"` or `"sqrt"`; `limits` is passed to `geom_fruit(axis.params =
+list(limits = ...))` and only sets the track's axis-break range, never the
+tree x scale, so use it instead of `xlim()`/`scale_x_*()`. `error` accepts a
+single standard-error column or a `c(lower, upper)` pair; the whiskers are
+drawn as an extra `geom_errorbar` track. A `mapping` passed through `...`
+(for example `aes(colour = grp)`) is merged with the base tip aesthetics.
+
+```r
+# Add per-tip error columns to the plot data used above
+d <- p$data
+labs <- d$label[d$isTip]
+d$abundance_se <- ifelse(d$isTip, 0.05, NA_real_)
+d$abundance_lo <- ifelse(d$isTip, d$abundance - 0.05, NA_real_)
+d$abundance_hi <- ifelse(d$isTip, d$abundance + 0.05, NA_real_)
+p_err <- p
+p_err$data <- d
+
+p_err + geom_tip_metric("abundance", transform = "log10", limits = c(0, 1))
+p_err + geom_tip_metric("abundance", error = "abundance_se")
+p_err + geom_tip_metric("abundance", error = c("abundance_lo", "abundance_hi"))
+```
+
+## Clone assignment and uncertainty
+
+`geom_clone_assignment()` draws the clone identity of each tip as a coloured
+bar beside the tree. Give it a per-tip `clone` column for `mode = "ml"`, or a
+posterior probability table (a matrix with tip labels as rows and clones as
+columns, a data.frame with a label column, or a named list of per-tip
+vectors) for `mode = "stack"` or `mode = "both"`. `palette` maps clones to
+colours consistently across tracks, and `chain` labels and colours chains
+separately.
+
+```r
+# A generic clone column on the tree data
+tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
+q <- ggtree(tr)
+labs <- c("a", "b", "c", "d")
+q$data$clone <- ifelse(q$data$isTip,
+                       c("C1", "C1", "C2", "C2")[match(q$data$label, labs)],
+                       NA_character_)
+q + geom_clone_assignment()
+
+# Posterior uncertainty from a matrix (rows = tips, columns = clones)
+post <- matrix(c(0.9, 0.8, 0.1, 0.2,
+                 0.1, 0.2, 0.9, 0.8), nrow = 4,
+               dimnames = list(labs, c("C1", "C2")))
+q + geom_clone_assignment(mode = "stack", posterior = post)
+q + geom_clone_assignment(mode = "both", posterior = post,
+                          palette = c(C1 = "#E69F00", C2 = "#56B4E9"))
+```
+
 ## Layers and helpers
 
 - `geom_clone_root()` marks the root of a clonal lineage tree, labelling it

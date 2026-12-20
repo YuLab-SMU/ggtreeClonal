@@ -41,6 +41,8 @@ The package provides:
 * `geom_clone_root()` to mark the root of a clonal lineage tree;
 * `root_distance()`, `geom_root_distance()` and `geom_tip_metric()` to
   compute and display root-to-node distances and any numeric tip metric;
+* `geom_clone_assignment()` to display clone identity and posterior
+  uncertainty as tip-aligned tracks;
 * `geom_branch_event()` to mark branch events along branches;
 * `geom_clone_highlight()` and `geom_clone_label()` to highlight and label
   the clade of every clone;
@@ -93,6 +95,56 @@ well as circular tree layouts.
 head(root_distance(tree))
 p + geom_root_distance()
 p + geom_tip_metric("abundance")
+```
+
+`geom_tip_metric()` can also transform values (`transform`), fix the track's
+x range without touching the tree coordinates (`limits`, passed through
+`axis.params`), and add error whiskers (`error`, a standard-error column or a
+`c(lower, upper)` pair of columns). A user `mapping` is merged with the base
+tip aesthetics rather than replacing them.
+
+```{r}
+#| label: tip-metric-options
+tip_plot <- ggtree(tree)
+d <- tip_plot$data
+labs <- d$label[d$isTip]
+vals <- setNames(seq(0.1, 0.9, length.out = length(labs)), labs)
+d$score <- ifelse(d$isTip, vals[d$label], NA_real_)
+d$se <- ifelse(d$isTip, 0.05, NA_real_)
+tip_plot$data <- d
+
+tip_plot + geom_tip_metric("score", transform = "sqrt", limits = c(0, 1))
+tip_plot + geom_tip_metric("score", error = "se")
+```
+
+# Clone assignment and uncertainty
+
+`geom_clone_assignment()` draws the clone identity of each tip as a coloured
+bar beside the tree. In `mode = "ml"` it uses the per-tip `clone` column; in
+`mode = "stack"` it consumes posterior probabilities; `mode = "both"` draws
+the two tracks together. The posterior can be a matrix (tip labels as rows,
+clones as columns), a data.frame (first column of labels) or a named list of
+per-tip vectors. `palette` maps clone labels to colours consistently across
+tracks, and `chain` separates chains into distinct `<clone>__<chain>` keys.
+
+```{r}
+#| label: clone-assignment
+tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
+q <- ggtree(tr)
+labs <- c("a", "b", "c", "d")
+d <- q$data
+d$clone <- ifelse(d$isTip, c("C1", "C1", "C2", "C2")[match(d$label, labs)],
+                  NA_character_)
+q$data <- d
+
+q + geom_clone_assignment()
+
+post <- matrix(c(0.9, 0.8, 0.1, 0.2,
+                 0.1, 0.2, 0.9, 0.8), nrow = 4,
+               dimnames = list(labs, c("C1", "C2")))
+q + geom_clone_assignment(mode = "stack", posterior = post)
+q + geom_clone_assignment(mode = "both", posterior = post,
+                          palette = c(C1 = "#E69F00", C2 = "#56B4E9"))
 ```
 
 # Clone abundance, highlights and labels

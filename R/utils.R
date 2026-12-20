@@ -75,17 +75,60 @@
 }
 
 ## Add a layer beside the tree tips with ggtreeExtra::geom_fruit().
-## `data` has `label` and `value` columns.
-.fruit_add_tip_panel <- function(plot, data, geom, params = list()) {
-    mapping <- ggplot2::aes(x = !!rlang::sym("value"),
-                            y = !!rlang::sym("label"))
-    args <- c(list(data = data, mapping = mapping,
+## `data` has `label` and `value` columns. A user-supplied `mapping` may
+## arrive either in `params` (from `...`) or as the `mapping` argument; both
+## are merged over the base mapping instead of replacing it, so the layer is
+## never built twice with a `mapping` argument (upstream issue #27).
+.fruit_add_tip_panel <- function(plot, data, geom, params = list(),
+                                 mapping = NULL) {
+    base_mapping <- ggplot2::aes(x = !!rlang::sym("value"),
+                                 y = !!rlang::sym("label"))
+    user_mapping <- NULL
+    if (!is.null(params$mapping)) {
+        user_mapping <- params$mapping
+        params$mapping <- NULL
+    }
+    merged <- base_mapping
+    if (!is.null(user_mapping)) {
+        merged <- utils::modifyList(merged, user_mapping)
+    }
+    if (!is.null(mapping)) {
+        merged <- utils::modifyList(merged, mapping)
+    }
+    args <- c(list(data = data, mapping = merged,
                    geom = as.name(geom)), params)
     cl <- as.call(c(list(quote(ggtreeExtra::geom_fruit)), args))
     .with_ggplot2({
         fruit <- eval(cl, envir = baseenv())
         plot + fruit
     })
+}
+
+## Apply a monotone transform to numeric per-tip values. For log transforms
+## the standard log is used when every value is positive; if any value is
+## non-positive the whole vector uses a symlog-style transform so zeros and
+## negatives stay finite. sqrt is analogous with sign(x) * sqrt(abs(x)).
+.transform_tip_values <- function(x, transform = "identity") {
+    x <- as.numeric(x)
+    switch(transform,
+        identity = x,
+        log10 = if (all(x > 0, na.rm = TRUE)) {
+            log10(x)
+        } else {
+            sign(x) * log10(abs(x) + 1)
+        },
+        log2 = if (all(x > 0, na.rm = TRUE)) {
+            log2(x)
+        } else {
+            sign(x) * log2(abs(x) + 1)
+        },
+        sqrt = if (all(x >= 0, na.rm = TRUE)) {
+            sqrt(x)
+        } else {
+            sign(x) * sqrt(abs(x))
+        },
+        stop("unsupported transform: ", transform, call. = FALSE)
+    )
 }
 
 ## Collapse the elements of one list-column entry into a single string.

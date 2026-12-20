@@ -1,0 +1,116 @@
+---
+title: "ggtreeClonal: visualizing clonal lineage trees on phylogenies"
+author:
+- name: Guangchuang Yu
+  email: guangchuangyu@gmail.com
+  affiliation: Department of Bioinformatics, School of Basic Medical Sciences, Southern Medical University
+date: "`r Sys.Date()`"
+vignette: >
+  %\VignetteIndexEntry{ggtreeClonal}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  warning = FALSE,
+  message = FALSE
+)
+library(ggtreeClonal)
+library(ggtree)
+library(ggplot2)
+```
+
+# Introduction
+
+`ggtreeClonal` adds clonal-lineage annotation layers to the `ggtree` grammar
+of graphics. The package follows the same division of labour as the rest of
+the `ggtree` family: `treeio` reads and writes tree data, `ggtree` provides
+the generic layers, and `ggtreeClonal` adds the domain-oriented layers.
+
+The package provides:
+
+* `geom_germline()` to mark the germline root of a clonal lineage tree;
+* `shm_load()` and `facet_shm()` to compute and display somatic
+  hypermutation (SHM) load;
+* `geom_mutation_site()` to mark mutation sites along branches;
+* `geom_isotype()` to draw isotype transitions along branches;
+* `clone_size()` and `facet_clone_size()` to display clone abundance.
+
+# Quick start
+
+Build a small synthetic lineage tree whose branch lengths are in mutation
+units, and attach clone labels to the tips:
+
+```{r}
+#| label: quick-start
+tr <- ape::read.tree(text = "(((A:2,B:3):1,C:2):1,(D:2,E:3):1);")
+meta <- data.frame(
+    label = tr$tip.label,
+    clone = c("clonotype_1", "clonotype_1", "clonotype_2",
+              "clonotype_3", "clonotype_3")
+)
+
+p <- ggtree(tr) %<+% meta +
+    geom_germline()
+p
+```
+
+# Somatic hypermutation load
+
+`shm_load()` returns the root-to-node distance of every node. With branch
+lengths in mutations this is the SHM load. `facet_shm()` draws the load of
+every tip in a panel aligned with the tree tips.
+
+```{r}
+#| label: shm
+head(shm_load(tr))
+p + facet_shm()
+```
+
+# Clone abundance
+
+`clone_size()` counts the tips assigned to each clone. `facet_clone_size()`
+draws the abundance of each tip's clone in a panel aligned with the tree.
+
+```{r}
+#| label: clone-size
+clone_size(p)
+p + facet_shm() + facet_clone_size()
+```
+
+# Mutation sites and isotype transitions
+
+`geom_mutation_site()` marks a tree-data column of mutation sites at the
+branch midpoints:
+
+```{r}
+#| label: mutation-site
+d <- p$data
+d$site <- NA_character_
+d$site[d$node == 1] <- "A123G"
+d$site[d$node == 2] <- "C456T"
+p_site <- p
+p_site$data <- d
+p_site + geom_mutation_site("site")
+```
+
+`geom_isotype()` draws an arrow along each branch where a discrete state
+changes between the parent and the child node. The state must be present on
+internal nodes as well as on tips:
+
+```{r}
+#| label: isotype
+d <- p$data
+d$isotype <- "IgM"
+ab <- d$label %in% c("A", "B")
+ab_parent <- unique(d$parent[ab])
+d$isotype[ab | d$node %in% ab_parent] <- "IgG1"
+p_iso <- p
+p_iso$data <- d
+p_iso + geom_isotype("isotype", label = TRUE)
+```

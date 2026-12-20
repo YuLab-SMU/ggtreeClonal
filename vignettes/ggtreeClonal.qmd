@@ -46,6 +46,9 @@ The package provides:
 * `geom_clone_multiome()` to draw several numeric/discrete per-tip tracks from
   one annotation table, and `geom_state_uncertainty()` to draw ancestral-state
   posterior pies at internal nodes from caller-supplied probabilities;
+* `geom_clone_prevalence()` to draw clone prevalence/CCF over time as
+  tip-aligned tracks, and `geom_tip_event()` to overlay treatment, sampling or
+  CNV events beside the tips;
 * `clone_shared()` and `geom_clone_shared()` to detect and display clones
   shared across groups or patients, and `tip_order()` /
   `align_tip_tracks()` to give tracks and annotations a common tip order;
@@ -178,6 +181,66 @@ q + geom_clone_multiome(ann,
                                        state = c(S1 = "grey50", S2 = "black")),
                         label_columns = "score")
 ggtree(tr, layout = "circular") + geom_clone_multiome(ann)
+```
+
+# Clone prevalence over time
+
+`geom_clone_prevalence()` draws clone prevalence (or cancer cell fraction,
+CCF) over time as tracks aligned to the tree tips, a tree-aware alternative to
+a fishplot: time is encoded inside each tip's own track and the clone origin
+is the tree node of that clone. The input is a long table with `clone`,
+`timepoint` and `prev` columns; each clone's series is replicated to all of its
+tips. `geom` selects `"stack"` (a bar per tip with timepoints stacked by
+`position_stackx()`), `"line"` (a line connecting a tip's timepoints) or
+`"area"` (the filled version). `facet = TRUE` instead draws one bar per
+timepoint in separate stacked tracks. `palette` maps clones to colours and
+optional `lower`/`upper` columns become two bounding lines. Only supplied
+prevalence values are drawn — no CCF estimation or timepoint interpolation.
+
+```{r}
+#| label: clone-prevalence
+#| fig-cap: Clone prevalence over time shown as tracks aligned to the tips of a clonal lineage tree.
+tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
+q <- ggtree(tr)
+q$data$clone <- ifelse(q$data$isTip,
+                       c("C1", "C1", "C2", "C2")[
+                           match(q$data$label, letters[1:4])],
+                       NA_character_)
+long <- data.frame(clone = rep(c("C1", "C2"), each = 3),
+                   timepoint = rep(c(0, 1, 2), 2),
+                   prev = c(0.1, 0.4, 0.7, 0.3, 0.6, 0.9))
+q + geom_clone_prevalence(long)
+q + geom_clone_prevalence(long, geom = "line")
+q + geom_clone_prevalence(long, geom = "area")
+q + geom_clone_prevalence(long, facet = TRUE)
+q + geom_clone_prevalence(long, geom = "line",
+                          palette = c(C1 = "#E69F00", C2 = "#56B4E9"))
+```
+
+# Events beside the tips
+
+`geom_tip_event()` overlays treatment, sampling, CNV or any other event on the
+tip labels. Each `(label, time, event)` row becomes a point at that position,
+coloured and shaped by the event type. `track = "below"` (default) places the
+band at the positive fruit offset beside the tips; `track = "above"` uses the
+negative offset on the other side. `palette` maps event types to colours,
+`label_event = TRUE` adds the event text, and a `geom` argument passed through
+`...` overrides the default point geom. Numeric and Date positions are both
+accepted; use `offset` rather than `xlim()` to move the track.
+
+```{r}
+#| label: tip-event
+#| fig-cap: Event types aligned to the tips of a clonal lineage tree.
+ev <- data.frame(label = c("a", "b", "c", "d", "a"),
+                 time = c(0, 1, 2, 3, 2),
+                 event = c("treatment", "sampling", "cnv",
+                           "sampling", "treatment"))
+q + geom_tip_event(ev)
+q + geom_tip_event(ev, track = "above")
+q + geom_tip_event(ev, label_event = TRUE)
+q + geom_tip_event(ev,
+                   palette = c(treatment = "#E69F00",
+                               sampling = "#56B4E9", cnv = "#009E73"))
 ```
 
 # Ancestral-state uncertainty

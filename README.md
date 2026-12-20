@@ -155,6 +155,69 @@ qc <- ggtree(tr, layout = "circular")
 qc + geom_clone_multiome(ann)
 ```
 
+## Clone prevalence over time
+
+`geom_clone_prevalence()` draws the prevalence (or cancer cell fraction, CCF)
+of each clone over time as a tip-aligned track, a tree-aware alternative to a
+fishplot: time is encoded inside each tip's own track and the clone origin is
+the tree node of that clone. The input is a long table with `clone`,
+`timepoint` and `prev` columns; each clone's series is replicated to all of its
+tips. `geom` selects `"stack"` (a bar per tip with timepoints stacked via
+`position_stackx()`), `"line"` (a line connecting a tip's timepoints) or
+`"area"` (the filled version). `facet = TRUE` instead draws one bar per
+timepoint in separate stacked tracks. `palette` maps clones to colours, and
+optional `lower`/`upper` columns are drawn as two bounding lines (a filled
+ribbon does not build inside `geom_fruit()`). Only supplied prevalence values
+are drawn — no CCF estimation or timepoint interpolation.
+
+```r
+tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
+q <- ggtree(tr)
+q$data$clone <- ifelse(q$data$isTip,
+                       c("C1", "C1", "C2", "C2")[
+                           match(q$data$label, letters[1:4])],
+                       NA_character_)
+long <- data.frame(clone = rep(c("C1", "C2"), each = 3),
+                   timepoint = rep(c(0, 1, 2), 2),
+                   prev = c(0.1, 0.4, 0.7, 0.3, 0.6, 0.9))
+q + geom_clone_prevalence(long)                  # stacked bar
+q + geom_clone_prevalence(long, geom = "line")
+q + geom_clone_prevalence(long, geom = "area")
+q + geom_clone_prevalence(long, facet = TRUE)    # one bar per timepoint
+q + geom_clone_prevalence(long, geom = "line",
+                          palette = c(C1 = "#E69F00", C2 = "#56B4E9"))
+```
+
+Figure: clone prevalence over time shown as tracks aligned to the tips of a
+clonal lineage tree.
+
+## Events beside the tips
+
+`geom_tip_event()` overlays treatment, sampling, CNV or any other event on the
+tip labels. Each `(label, time, event)` row becomes a point at that position on
+the tip's track, coloured and shaped by the event type. `track = "below"` (the
+default) places the band at the positive fruit offset beside the tips;
+`track = "above"` places it at the negative offset on the other side. `palette`
+maps event types to colours, `label_event = TRUE` adds the event text, and a
+`geom` argument passed through `...` overrides the default point geom. Numeric
+and Date positions are both accepted; use `offset` rather than `xlim()` to
+move the track.
+
+```r
+ev <- data.frame(label = c("a", "b", "c", "d", "a"),
+                 time = c(0, 1, 2, 3, 2),
+                 event = c("treatment", "sampling", "cnv",
+                           "sampling", "treatment"))
+q + geom_tip_event(ev)
+q + geom_tip_event(ev, track = "above")
+q + geom_tip_event(ev, label_event = TRUE)
+q + geom_tip_event(ev,
+                   palette = c(treatment = "#E69F00",
+                               sampling = "#56B4E9", cnv = "#009E73"))
+```
+
+Figure: event types aligned to the tips of a clonal lineage tree.
+
 ## Ancestral-state uncertainty at internal nodes
 
 `geom_state_uncertainty()` draws a posterior pie at every internal node from
@@ -251,6 +314,9 @@ aligned$annotations[[1]]
   `ggtreeExtra::geom_fruit()`) for any numeric per-tip column.
 - `geom_clone_multiome()` draws several numeric/discrete per-tip tracks from
   one annotation table, stacked beside the tree.
+- `geom_clone_prevalence()` draws clone prevalence/CCF over time as tip-aligned
+  tracks (a tree-aware alternative to a fishplot); `geom_tip_event()` overlays
+  treatment/sampling/CNV events beside the tips.
 - `geom_state_uncertainty()` draws ancestral-state posterior pies at internal
   nodes from caller-supplied probabilities.
 - `geom_branch_event()` marks and labels events (for example mutations or

@@ -1,4 +1,6 @@
-# ggtreeClonal 0.0.1.009
+# ggtreeClonal 0.0.1.010
+
++ `geom_clone_prevalence()` draws clone prevalence/CCF over time as tip-aligned tracks (a tree-aware alternative to fishplot); `geom_tip_event()` overlays treatment/sampling/CNV events beside the tips (2026-12-20, Sun)
 
 + `geom_clone_multiome()` draws multiple numeric/discrete per-tip tracks from a single annotation table; `geom_state_uncertainty()` draws ancestral-state posterior pies at internal nodes from caller-supplied probabilities (2026-12-20, Sun)
 

@@ -1,4 +1,6 @@
-# ggtreeClonal 0.0.1.007
+# ggtreeClonal 0.0.1.008
+
++ `clone_shared()` and `geom_clone_shared()` visualise clones shared across groups/patients; `tip_order()` and `align_tip_tracks()` provide a shared tip order for annotations and fruit layers (2026-12-20, Sun)
 
 + `geom_tip_metric()` gains `transform`, `limits`, `error` and mergeable aesthetic mappings; new `geom_clone_assignment()` visualises clone identity and posterior uncertainty as tip-aligned layers (2026-12-20, Sun)
 

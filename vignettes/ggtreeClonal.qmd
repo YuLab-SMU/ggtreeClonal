@@ -43,6 +43,9 @@ The package provides:
   compute and display root-to-node distances and any numeric tip metric;
 * `geom_clone_assignment()` to display clone identity and posterior
   uncertainty as tip-aligned tracks;
+* `clone_shared()` and `geom_clone_shared()` to detect and display clones
+  shared across groups or patients, and `tip_order()` /
+  `align_tip_tracks()` to give tracks and annotations a common tip order;
 * `geom_branch_event()` to mark branch events along branches;
 * `geom_clone_highlight()` and `geom_clone_label()` to highlight and label
   the clade of every clone;
@@ -145,6 +148,67 @@ post <- matrix(c(0.9, 0.8, 0.1, 0.2,
 q + geom_clone_assignment(mode = "stack", posterior = post)
 q + geom_clone_assignment(mode = "both", posterior = post,
                           palette = c(C1 = "#E69F00", C2 = "#56B4E9"))
+```
+
+# Clones shared across groups or patients
+
+`clone_shared()` counts, for each clone, the number of *distinct* values of a
+group column (patient, disease, sample, ...) in which it occurs among the
+tips; tips with a missing clone or group value are skipped. It is a
+domain-neutral measure of cross-group sharing: a public CDR3 clone across
+diseases, a genotype shared by two patients, or a barcode seen in several
+samples. `geom_clone_shared()` draws a tip-aligned bar for every tip,
+colouring tips whose clone occurs in at least `min_groups` groups and
+greying the rest. `palette` colours the shared clones, `label` adds the clone
+id beside each shared tip, `connect` links tips of one shared clone across
+groups, and `matrix` attaches a clone-by-group presence/absence matrix to the
+plot at `attr(p, "shared_matrix")`. Only the supplied labels are used; no
+clustering or sequence-similarity computation is performed.
+
+```{r}
+#| label: shared-clones
+tr <- ape::read.tree(text = "(((a:1,b:1):1,(c:1,d:1):1):1,(e:1,f:1):1);")
+q <- ggtree(tr)
+labs <- c("a", "b", "c", "d", "e", "f")
+idx <- match(q$data$label, labs)
+q$data$clone <- ifelse(q$data$isTip,
+                       c("C1", "C1", "C1", "C2", "C3", "C3")[idx],
+                       NA_character_)
+q$data$group <- ifelse(q$data$isTip,
+                       c("P1", "P2", "P3", "P1", "P1", "P2")[idx],
+                       NA_character_)
+clone_shared(q)
+q + geom_clone_shared(palette = c(C1 = "#E69F00", C3 = "#56B4E9"),
+                      connect = TRUE)
+q2 <- q + geom_clone_shared(matrix = TRUE)
+attr(q2, "shared_matrix")
+```
+
+# A common tip order for tracks and annotations
+
+`tip_order()` returns the tip labels of a plot in ascending `y` order.
+`align_tip_tracks()` reorders the data of existing fruit tracks (and an
+optional list of annotation tables) to a common order, either given
+explicitly with `order` or derived from a tree-data column with `order_by`.
+It changes only row order: tree `y` coordinates are left alone, so tracks
+still line up with the same tips. Labels absent from `order` are kept at the
+end and no row is dropped. This is the same order used by `tip_order()` and
+by the annotation tables you attach with `%<+%`.
+
+```{r}
+#| label: tip-order
+d <- q$data
+d$score <- ifelse(d$isTip,
+                  c(6, 5, 4, 3, 2, 1)[match(d$label, labs)], NA_real_)
+q_track <- q
+q_track$data <- d
+q_track <- q_track + geom_tip_metric("score")
+
+tip_order(q_track)
+aligned <- align_tip_tracks(q_track, order_by = "score",
+                            annotations = list(data.frame(
+                                label = labs, score = 1:6)))
+aligned$annotations[[1]]
 ```
 
 # Clone abundance, highlights and labels

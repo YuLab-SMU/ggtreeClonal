@@ -81,7 +81,17 @@
 ## never built twice with a `mapping` argument (upstream issue #27).
 .fruit_add_tip_panel <- function(plot, data, geom, params = list(),
                                  mapping = NULL) {
-    base_mapping <- ggplot2::aes(x = !!rlang::sym("value"),
+    ## ggtreeExtra::geom_fruit() refuses a layer whose column names clash with
+    ## the tree data ("the following column names are the same to tree data").
+    ## `value` is a common annotation column, so use a private name when the
+    ## tree already has one.
+    value_col <- "value"
+    if (!is.null(plot$data) && value_col %in% names(plot$data) &&
+        value_col %in% names(data)) {
+        value_col <- ".gc_value"
+        names(data)[names(data) == "value"] <- value_col
+    }
+    base_mapping <- ggplot2::aes(x = !!rlang::sym(value_col),
                                  y = !!rlang::sym("label"))
     user_mapping <- NULL
     if (!is.null(params$mapping)) {
@@ -102,6 +112,15 @@
         fruit <- eval(cl, envir = baseenv())
         plot + fruit
     })
+}
+
+## TRUE when at least one value can be drawn (not missing). ggtreeExtra's
+## `geom_fruit()` tests `!all(dat[[xid]] == 0)` on the value column, which
+## becomes `if (NA)` -- "missing value where TRUE/FALSE needed" -- when every
+## value is `NA`. Layers guard with this helper and skip drawing instead.
+.has_usable_values <- function(x) {
+    if (is.null(x) || !length(x)) return(FALSE)
+    any(!is.na(x))
 }
 
 ## Apply a monotone transform to numeric per-tip values. For log transforms

@@ -7,12 +7,29 @@
 \title{ggtreeClonal: visualize clonal lineage trees with ggtree}
 \description{
 \code{ggtreeClonal} adds domain-neutral clonal-lineage annotation layers to
-\code{ggtree}: the clone root, root-to-node distances and branch events,
-clone highlights and labels, and clone abundance. It applies to clonal
-lineage trees in general, such as lineage tracing, single-cell clone
-phylogenies and clonal evolution; immune repertoire lineage trees are
-one application among others. The generic plotting primitives live in
-\code{ggtree}; tree data input and output live in \code{treeio} and \code{tidytree}.
+\code{ggtree}. Layers drawn on the tree annotate the clone root
+(\code{\link[=geom_clone_root]{geom_clone_root()}}), root-to-node distances (\code{\link[=root_distance]{root_distance()}},
+\code{\link[=geom_root_distance]{geom_root_distance()}}), branch events (\code{\link[=geom_branch_event]{geom_branch_event()}}) and
+discrete state transitions (\code{\link[ggtree:geom_transition]{ggtree::geom_transition()}}).
+\code{\link[=geom_clone_highlight]{geom_clone_highlight()}} and \code{\link[=geom_clone_label]{geom_clone_label()}} highlight and label
+the clade of every clone. Layers drawn beside the tips annotate clone
+size (\code{\link[=geom_clone_size]{geom_clone_size()}}), clone assignment and its posterior
+uncertainty (\code{\link[=geom_clone_assignment]{geom_clone_assignment()}}), clones shared across groups
+(\code{\link[=geom_clone_shared]{geom_clone_shared()}}), several modalities at once
+(\code{\link[=geom_clone_multiome]{geom_clone_multiome()}}), any numeric tip metric
+(\code{\link[=geom_tip_metric]{geom_tip_metric()}}), clone prevalence over time
+(\code{\link[=geom_clone_prevalence]{geom_clone_prevalence()}}) and tip-level events (\code{\link[=geom_tip_event]{geom_tip_event()}});
+\code{\link[=geom_state_uncertainty]{geom_state_uncertainty()}} draws ancestral-state posteriors at internal
+nodes. \code{\link[=tip_order]{tip_order()}} and \code{\link[=align_tip_tracks]{align_tip_tracks()}} give tracks and
+annotations a common tip order, and \code{\link[=read_clonal]{read_clonal()}} / \code{\link[=write_clonal]{write_clonal()}}
+read and write clone annotation tables.
+}
+\details{
+The package applies to clonal lineage trees in general, such as lineage
+tracing, single-cell clone phylogenies and clonal evolution; immune
+repertoire lineage trees are one application among others. The generic
+plotting primitives live in \code{ggtree}; tree data input and output live in
+\code{treeio} and \code{tidytree}.
 }
 \seealso{
 Useful links:

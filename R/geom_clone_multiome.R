@@ -213,11 +213,20 @@ ggplot_add.clone_multiome_layer <- function(object, plot, object_name, ...) {
     text_sym <- rlang::sym(".gcm_text")
     identity <- ggplot2::aes(colour = I(!!colour_sym), fill = I(!!colour_sym))
 
+    drawn <- 0L
     for (i in seq_along(cols)) {
         nm <- cols[i]
         v <- src[[nm]]
+
+        ## A numeric modality whose tip values are all NA has nothing to draw;
+        ## ggtreeExtra's geom_fruit() would fail on `!all(NA == 0)`. Skip it
+        ## instead of aborting the whole layer.
+        if (is.numeric(v) && !.has_usable_values(v)) {
+            next
+        }
+
         tp <- params
-        tp$offset <- base_offset + (i - 1L) * (pwidth + gap)
+        tp$offset <- base_offset + drawn * (pwidth + gap)
         entry <- .multiome_pal_entry(object$palette, nm)
 
         if (is.numeric(v)) {
@@ -240,6 +249,7 @@ ggplot_add.clone_multiome_layer <- function(object, plot, object_name, ...) {
         }
 
         plot <- .fruit_add_tip_panel(plot, df, geom, tp, mapping = mp)
+        drawn <- drawn + 1L
 
         if (nm %in% lab_cols) {
             tdf <- data.frame(label = labels, value = track_value,
@@ -249,6 +259,10 @@ ggplot_add.clone_multiome_layer <- function(object, plot, object_name, ...) {
                 plot, tdf, "geom_text", tp,
                 mapping = ggplot2::aes(label = !!text_sym))
         }
+    }
+    if (drawn == 0L) {
+        warning("geom_clone_multiome(): none of the requested modalities has ",
+                "non-missing tip values; the layer is skipped", call. = FALSE)
     }
     plot
 }

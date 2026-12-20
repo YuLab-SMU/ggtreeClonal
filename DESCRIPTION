@@ -1,6 +1,6 @@
 Package: ggtreeClonal
 Title: Visualize Clonal Lineage Trees with 'ggtree'
-Version: 0.0.1.010
+Version: 0.0.1.011
 Authors@R: c(
     person(given = "Guangchuang", family = "Yu",
            email = "guangchuangyu@gmail.com",
@@ -9,11 +9,15 @@ Authors@R: c(
 Description: 'ggtreeClonal' extends 'ggtree' with layers and helpers for
     visualizing clonal lineage trees, such as lineage tracing,
     single-cell clone phylogenies and clonal evolution. It annotates the
-    tree root, root-to-tip distances and branch events, highlights and
-    labels clones, and adds layers alongside the tree tips (drawn with
-    'ggtreeExtra::geom_fruit()') for clone abundance and any per-tip
-    metric; these layers work with rectangular and circular tree layouts.
-    Immune repertoire lineage trees are one application among others.
+    clone root, root-to-node distances and branch events, highlights and
+    labels clones, and draws clone size, clone assignment with posterior
+    uncertainty, clones shared across groups, multi-modal per-tip tracks,
+    ancestral-state uncertainty, clone prevalence over time and tip-level
+    events as layers beside the tree tips (via 'ggtreeExtra::geom_fruit()')
+    for rectangular and circular layouts. Helpers give tracks and
+    annotations a common tip order and read or write clone annotation
+    tables. Immune repertoire lineage trees are one application among
+    others.
 Depends:
     R (>= 4.2.0)
 Imports:

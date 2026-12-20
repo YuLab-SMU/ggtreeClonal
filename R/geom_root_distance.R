@@ -49,5 +49,11 @@ ggplot_add.root_distance_layer <- function(object, plot, object_name, ...) {
     }
     df <- data.frame(label = tips$label, value = val,
                      stringsAsFactors = FALSE)
+    df <- df[!is.na(df$value), , drop = FALSE]
+    if (!.has_usable_values(df$value)) {
+        warning("geom_root_distance(): no drawable values (every tip has a ",
+                "missing distance); the layer is skipped", call. = FALSE)
+        return(plot)
+    }
     .fruit_add_tip_panel(plot, df, object$geom, object$params)
 }

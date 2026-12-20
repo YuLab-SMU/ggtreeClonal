@@ -98,6 +98,14 @@ ggplot_add.tip_metric_layer <- function(object, plot, object_name, ...) {
     v <- .transform_tip_values(val, object$transform)
     df <- data.frame(label = tips$label, value = v,
                      stringsAsFactors = FALSE)
+    ## A tip without a value cannot be drawn; drop those rows here so ggplot
+    ## does not warn about removed rows later on.
+    df <- df[!is.na(df$value), , drop = FALSE]
+    if (!.has_usable_values(df$value)) {
+        warning("geom_tip_metric(): column `", object$column, "` has no ",
+                "non-missing tip values; the layer is skipped", call. = FALSE)
+        return(plot)
+    }
 
     if (!is.null(object$error)) {
         err <- object$error

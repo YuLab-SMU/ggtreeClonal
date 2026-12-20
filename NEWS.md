@@ -1,4 +1,9 @@
-# ggtreeClonal 0.0.1.010
+# ggtreeClonal 0.0.1.011
+
++ audit fixes: layers no longer abort when a column holds no drawable values — `geom_clone_size()`, `geom_tip_metric()`, `geom_root_distance()` and `geom_clone_multiome()` now warn and skip instead of failing inside `ggtreeExtra::geom_fruit()` on an all-`NA` column, and tips without a value are dropped from the layer data so ggplot no longer warns about removed rows (2026-12-20, Sun)
++ `geom_clone_highlight()` no longer leaks `clone.x`/`clone.y` into the legend: the layer data uses an internal column name and the legend title is the clone column name (or the new `name` argument) (2026-12-20, Sun)
++ tip layers now work when the tree data already has a `value` column, which `ggtreeExtra::geom_fruit()` rejects as a name clash (2026-12-20, Sun)
++ the Description and the package-level documentation now describe all exported functions (2026-12-20, Sun)
 
 + `geom_clone_prevalence()` draws clone prevalence/CCF over time as tip-aligned tracks (a tree-aware alternative to fishplot); `geom_tip_event()` overlays treatment/sampling/CNV events beside the tips (2026-12-20, Sun)
 

@@ -51,5 +51,12 @@ ggplot_add.clone_size_layer <- function(object, plot, object_name, ...) {
     size <- cs$size[match(as.character(tips[[object$clone]]), cs$clone)]
     df <- data.frame(label = tips$label, value = size,
                      stringsAsFactors = FALSE)
+    df <- df[!is.na(df$value), , drop = FALSE]
+    if (!.has_usable_values(df$value)) {
+        warning("geom_clone_size(): no drawable clone abundance (every tip ",
+                "has a missing clone value); the layer is skipped",
+                call. = FALSE)
+        return(plot)
+    }
     .fruit_add_tip_panel(plot, df, object$geom, object$params)
 }

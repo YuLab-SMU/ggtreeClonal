@@ -4,13 +4,16 @@
 \alias{geom_clone_highlight}
 \title{Highlight the clade of every clone}
 \usage{
-geom_clone_highlight(clone = "clone", mapping = NULL, ...)
+geom_clone_highlight(clone = "clone", mapping = NULL, name = clone, ...)
 }
 \arguments{
 \item{clone}{name of the clone column in the tree data.}
 
 \item{mapping}{optional ggplot2 aesthetic mapping, merged over the
-default \code{aes(node = node, fill = clone)}.}
+default \code{aes(node = node, fill = .gc_clone)}.}
+
+\item{name}{legend title for the fill scale; defaults to the \code{clone}
+column name.}
 
 \item{...}{additional arguments passed to \code{\link[ggtree:geom_hilight]{ggtree::geom_hilight()}}, for
 example \code{alpha}.}

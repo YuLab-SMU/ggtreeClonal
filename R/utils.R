@@ -35,25 +35,57 @@
     d
 }
 
-.is_col_geom <- function(geom) {
-    identical(geom, ggplot2::geom_col) || identical(geom, ggplot2::geom_bar)
+## Extract the bare geom function name from a quosure. `ggtreeExtra::geom_fruit()`
+## requires a bare name (e.g. `geom_col`), not `ggplot2::geom_col`.
+.geom_name <- function(quo) {
+    expr <- rlang::quo_get_expr(quo)
+    name <- NULL
+    if (is.character(expr) && length(expr) == 1L && !is.na(expr)) {
+        name <- expr
+    } else if (rlang::is_symbol(expr)) {
+        name <- rlang::as_name(expr)
+    } else if (rlang::is_call(expr)) {
+        fn <- expr[[1L]]
+        if (rlang::is_symbol(fn) &&
+            rlang::as_name(fn) %in% c("::", ":::")) {
+            if (length(expr) >= 3L && rlang::is_symbol(expr[[3L]])) {
+                name <- rlang::as_name(expr[[3L]])
+            }
+        } else if (rlang::is_symbol(fn)) {
+            name <- rlang::as_name(fn)
+        }
+    }
+    if (is.null(name) || !startsWith(name, "geom_")) {
+        stop("`geom` should be a ggplot2 geom function such as `geom_col()` or `ggplot2::geom_col()`, or its name as a string",
+             call. = FALSE)
+    }
+    name
 }
 
-## Add a horizontal bar panel aligned with the tree tips. `data` has a
-## `label` column and the metric column `value`.
-.facet_tip_panel <- function(plot, panel, data, value, geom, params) {
-    args <- params
-    if (is.null(args$orientation) && .is_col_geom(geom)) {
-        args$orientation <- "y"
+## Evaluate `expr` with ggplot2 attached, restoring the search path afterwards.
+## `geom_fruit()` looks up the geom function by name, which requires ggplot2 to
+## be attached while the layer is built.
+.with_ggplot2 <- function(expr) {
+    if ("package:ggplot2" %in% search()) {
+        return(force(expr))
     }
-    if (is.null(args$width) && .is_col_geom(geom)) {
-        args$width <- 0.8
-    }
-    mapping <- ggplot2::aes(x = !!rlang::sym(value))
-    do.call(ggtree::facet_plot,
-            c(list(p = plot, panel = panel, data = data,
-                   geom = geom, mapping = mapping, align = "y"),
-              args))
+    suppressPackageStartupMessages(attachNamespace("ggplot2"))
+    on.exit(detach("package:ggplot2", character.only = TRUE), add = TRUE)
+    force(expr)
+}
+
+## Add a layer beside the tree tips with ggtreeExtra::geom_fruit().
+## `data` has `label` and `value` columns.
+.fruit_add_tip_panel <- function(plot, data, geom, params = list()) {
+    mapping <- ggplot2::aes(x = !!rlang::sym("value"),
+                            y = !!rlang::sym("label"))
+    args <- c(list(data = data, mapping = mapping,
+                   geom = as.name(geom)), params)
+    cl <- as.call(c(list(quote(ggtreeExtra::geom_fruit)), args))
+    .with_ggplot2({
+        fruit <- eval(cl, envir = baseenv())
+        plot + fruit
+    })
 }
 
 ## Collapse the elements of one list-column entry into a single string.

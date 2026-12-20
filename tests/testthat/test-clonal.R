@@ -240,76 +240,97 @@ test_that("ggtree::geom_transition draws discrete state transitions", {
     expect_equal(ts$to, "B")
 })
 
-test_that("facet_root_distance aligns a panel with the tree tips", {
+test_that("geom_root_distance draws a layer alongside the tree tips", {
     tr <- make_tree()
     p <- ggtree(tr)
-    q <- p + facet_root_distance()
+    q <- p + geom_root_distance()
     b <- ggplot_build(q)
-    expect_length(b$layout$panel_params, 2)
-    expect_equal(levels(q$data$.panel), c("Tree", "Root distance"))
+    expect_s3_class(b, "ggplot_built")
+    expect_length(b$layout$panel_params, 1)
     ld <- q$layers[[length(q$layers)]]$data
-    expect_equal(ld$distance[match(c("a", "b", "c", "d"), ld$label)],
+    expect_equal(ld$value[match(c("a", "b", "c", "d"), ld$label)],
                  c(2, 3, 2, 3))
 })
 
-test_that("facet_root_distance accepts a column from the tree data", {
+test_that("geom_root_distance accepts a column from the tree data", {
     tr <- make_tree()
     p <- ggtree(tr) %<+%
         data.frame(label = tr$tip.label, my_dist = c(10, 20, 30, 40))
-    q <- p + facet_root_distance(column = "my_dist")
+    q <- p + geom_root_distance(column = "my_dist")
     ld <- q$layers[[length(q$layers)]]$data
-    expect_equal(ld$my_dist[match(c("a", "b", "c", "d"), ld$label)],
+    expect_equal(ld$value[match(c("a", "b", "c", "d"), ld$label)],
                  c(10, 20, 30, 40))
-    expect_error(ggtree(tr) + facet_root_distance(column = "missing"),
+    expect_error(ggtree(tr) + geom_root_distance(column = "missing"),
                  "missing")
 })
 
-test_that("facet_tip_metric aligns an arbitrary numeric column with the tree tips", {
+test_that("geom_tip_metric draws an arbitrary numeric column alongside the tree tips", {
     tr <- make_tree()
     p <- ggtree(tr) %<+%
         data.frame(label = tr$tip.label, score = c(10, 20, 30, 40))
-    q <- p + facet_tip_metric("score")
+    q <- p + geom_tip_metric("score")
     b <- ggplot_build(q)
-    expect_length(b$layout$panel_params, 2)
-    expect_equal(levels(q$data$.panel), c("Tree", "score"))
+    expect_s3_class(b, "ggplot_built")
+    expect_length(b$layout$panel_params, 1)
     ld <- q$layers[[length(q$layers)]]$data
-    expect_equal(ld$score[match(c("a", "b", "c", "d"), ld$label)],
+    expect_equal(ld$value[match(c("a", "b", "c", "d"), ld$label)],
                  c(10, 20, 30, 40))
 
-    q2 <- p + facet_tip_metric("score", panel = "Score")
-    expect_equal(levels(q2$data$.panel), c("Tree", "Score"))
+    q2 <- p + geom_tip_metric("score", geom = geom_col)
+    expect_equal(q2$layers[[length(q2$layers)]]$data$value,
+                 q$layers[[length(q$layers)]]$data$value)
 })
 
-test_that("facet_tip_metric validates its column", {
+test_that("geom_tip_metric validates its column and geom", {
     tr <- make_tree()
-    expect_error(ggtree(tr) + facet_tip_metric("missing"), "missing")
+    expect_error(ggtree(tr) + geom_tip_metric("missing"), "missing")
     p <- ggtree(tr) %<+%
         data.frame(label = tr$tip.label, txt = letters[1:4])
-    expect_error(p + facet_tip_metric("txt"), "numeric")
+    expect_error(p + geom_tip_metric("txt"), "numeric")
+    expect_error(geom_tip_metric("txt", geom = "not_a_geom"), "geom")
 })
 
-test_that("facet_clone_size aligns clone abundance with the tree tips", {
+test_that("geom_clone_size draws clone abundance alongside the tree tips", {
     p <- make_clone_plot()
-    q <- p + facet_clone_size()
+    q <- p + geom_clone_size()
     b <- ggplot_build(q)
-    expect_length(b$layout$panel_params, 2)
-    expect_equal(levels(q$data$.panel), c("Tree", "Clone size"))
+    expect_s3_class(b, "ggplot_built")
+    expect_length(b$layout$panel_params, 1)
     ld <- q$layers[[length(q$layers)]]$data
-    expect_equal(ld$size[match(c("a", "b", "c", "d"), ld$label)],
+    expect_equal(ld$value[match(c("a", "b", "c", "d"), ld$label)],
                  c(3, 3, 3, 1))
 })
 
-test_that("facet_clone_size supports weights and validates its column", {
+test_that("geom_clone_size supports weights and validates its column", {
     tr <- make_tree()
     p <- ggtree(tr) %<+%
         data.frame(label = tr$tip.label,
                    clone = c("X", "X", "Y", "Y"),
                    n = c(1, 3, 2, 4))
-    q <- p + facet_clone_size(weight = "n")
+    q <- p + geom_clone_size(weight = "n")
     ld <- q$layers[[length(q$layers)]]$data
-    expect_equal(ld$size[match(c("a", "b", "c", "d"), ld$label)],
+    expect_equal(ld$value[match(c("a", "b", "c", "d"), ld$label)],
                  c(4, 4, 6, 6))
-    expect_error(ggtree(tr) + facet_clone_size(), "clone")
+    expect_error(ggtree(tr) + geom_clone_size(), "clone")
+})
+
+test_that("tip-aligned layers work on circular layouts", {
+    tr <- make_tree()
+    p <- ggtree(tr, layout = "circular") %<+%
+        data.frame(label = tr$tip.label,
+                   score = c(10, 20, 30, 40),
+                   clone = c("X", "X", "X", "Y"))
+    q_root <- p + geom_root_distance()
+    q_metric <- p + geom_tip_metric("score")
+    q_clone <- p + geom_clone_size()
+    for (q in list(q_root, q_metric, q_clone)) {
+        b <- ggplot_build(q)
+        expect_s3_class(b, "ggplot_built")
+        expect_length(b$layout$panel_params, 1)
+    }
+    ld <- q_metric$layers[[length(q_metric$layers)]]$data
+    expect_equal(ld$value[match(c("a", "b", "c", "d"), ld$label)],
+                 c(10, 20, 30, 40))
 })
 
 test_that("geom_clone_highlight highlights the clade of every clone", {
@@ -379,17 +400,19 @@ test_that("the exported API uses domain-neutral names", {
     exports <- getNamespaceExports("ggtreeClonal")
     expect_false(any(c("geom_germline", "shm_load", "facet_shm",
                        "geom_isotype", "geom_mutation_site") %in% exports))
+    expect_false(any(c("facet_root_distance", "facet_tip_metric",
+                       "facet_clone_size") %in% exports))
     expect_true(all(c("geom_clone_root", "root_distance",
-                      "facet_root_distance", "geom_branch_event",
-                      "facet_tip_metric", "geom_clone_highlight",
+                      "geom_root_distance", "geom_branch_event",
+                      "geom_tip_metric", "geom_clone_highlight",
                       "geom_clone_label", "clone_size",
-                      "facet_clone_size", "read_clonal",
+                      "geom_clone_size", "read_clonal",
                       "write_clonal") %in% exports))
 })
 
 test_that("clonal layers compose in one plot", {
     p <- make_clone_plot()
-    q <- p + geom_clone_root() + facet_root_distance() + facet_clone_size() +
+    q <- p + geom_clone_root() + geom_root_distance() + geom_clone_size() +
         geom_clone_highlight() + geom_clone_label()
     expect_s3_class(ggplot_build(q), "ggplot_built")
 })

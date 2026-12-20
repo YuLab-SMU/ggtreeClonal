@@ -32,15 +32,15 @@ p <- ggtree(tree) %<+% annot
 
 # Root, root distances and a per-tip metric
 p + geom_clone_root()
-p + facet_root_distance()
-p + facet_tip_metric("abundance")
+p + geom_root_distance()
+p + geom_tip_metric("abundance")
 root_distance(tree)
 
 # Clone abundance, highlights and clade labels
 clone_size(p)
 clone_size(p, weight = "abundance")
 p + geom_clone_highlight(alpha = 0.2) + geom_clone_label(size = TRUE)
-p + facet_clone_size()
+p + geom_clone_size()
 
 # Branch events (the column may also be a list column)
 p + geom_branch_event("event")
@@ -60,9 +60,9 @@ p +
     geom_branch_event("event") +
     geom_clone_highlight(alpha = 0.2) +
     geom_clone_label(size = TRUE) +
-    facet_root_distance() +
-    facet_clone_size() +
-    facet_tip_metric("abundance")
+    geom_root_distance() +
+    geom_clone_size() +
+    geom_tip_metric("abundance")
 
 # Write and read annotation tables
 out <- tempfile(fileext = ".tsv")
@@ -80,11 +80,11 @@ read_clonal(out)
 - `root_distance()` computes the cumulative branch length from the root to
   every node. Branch lengths are unit-agnostic: mutations, substitutions per
   site or time units all work.
-- `facet_root_distance()` adds a horizontal bar panel aligned with the tree
-  tips showing the root distance of every tip. A tree-data column can be
-  used instead with `column`.
-- `facet_tip_metric()` adds a horizontal bar panel aligned with the tree tips
-  for any numeric per-tip column.
+- `geom_root_distance()` adds a layer alongside the tree tips (drawn with
+  `ggtreeExtra::geom_fruit()`) showing the root distance of every tip. A
+  tree-data column can be used instead with `column`.
+- `geom_tip_metric()` adds a layer alongside the tree tips (via
+  `ggtreeExtra::geom_fruit()`) for any numeric per-tip column.
 - `geom_branch_event()` marks and labels events (for example mutations or
   CNVs) at branch midpoints from a tree-data column, which may be a list
   column.
@@ -92,8 +92,10 @@ read_clonal(out)
 - `geom_clone_label()` labels the clade of every clone, optionally with the
   clone size.
 - `clone_size()` counts tips per clone (or sums a per-tip abundance column).
-- `facet_clone_size()` adds a horizontal bar panel aligned with the tree tips
-  showing the abundance of each tip's clone.
+- `geom_clone_size()` adds a layer alongside the tree tips (via
+  `ggtreeExtra::geom_fruit()`) showing the abundance of each tip's clone.
+- These tip-aligned layers do not use facets and work with rectangular and
+  circular tree layouts (`ggtree(tr, layout = "circular")`).
 - `read_clonal()` and `write_clonal()` read and write clone annotation tables.
 
 Discrete state transitions along branches (for example cell types, CNV states

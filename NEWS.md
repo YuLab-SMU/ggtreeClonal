@@ -1,4 +1,6 @@
-# ggtreeClonal 0.0.1.005
+# ggtreeClonal 0.0.1.006
+
++ `geom_root_distance()`, `geom_clone_size()` and `geom_tip_metric()` now draw tip-aligned layers with `ggtreeExtra::geom_fruit()` (no facet; rectangular and circular layouts supported) instead of `facet_plot()`; the functions were renamed from `facet_*()` (2026-12-20, Sun)
 
 + fix examples that used `%<+%` without attaching ggtree and drop the unused `grid` import (2026-12-20, Sun)
 

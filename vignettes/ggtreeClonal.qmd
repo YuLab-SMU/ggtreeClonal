@@ -39,12 +39,12 @@ layers, and `ggtreeClonal` adds the clonal-lineage layers.
 The package provides:
 
 * `geom_clone_root()` to mark the root of a clonal lineage tree;
-* `root_distance()`, `facet_root_distance()` and `facet_tip_metric()` to
+* `root_distance()`, `geom_root_distance()` and `geom_tip_metric()` to
   compute and display root-to-node distances and any numeric tip metric;
 * `geom_branch_event()` to mark branch events along branches;
 * `geom_clone_highlight()` and `geom_clone_label()` to highlight and label
   the clade of every clone;
-* `clone_size()` and `facet_clone_size()` to display clone abundance;
+* `clone_size()` and `geom_clone_size()` to display clone abundance;
 * `read_clonal()` and `write_clonal()` to read and write annotation tables.
 
 Discrete state transitions along branches are handled by
@@ -81,23 +81,26 @@ p + geom_clone_root()
 # Root distance and per-tip metrics
 
 `root_distance()` returns the cumulative branch length from the root to
-every node, in whatever unit the branch lengths use. `facet_root_distance()`
-draws the distance of every tip in a panel aligned with the tree tips, and
-`facet_tip_metric()` does the same for any numeric per-tip column (here the
-`abundance` column of the annotation table).
+every node, in whatever unit the branch lengths use. `geom_root_distance()`
+draws the distance of every tip in a layer alongside the tree tips (using
+`ggtreeExtra::geom_fruit()`), and `geom_tip_metric()` does the same for any
+numeric per-tip column (here the `abundance` column of the annotation
+table). These layers do not use facets, so they work with rectangular as
+well as circular tree layouts.
 
 ```{r}
 #| label: root-distance
 head(root_distance(tree))
-p + facet_root_distance()
-p + facet_tip_metric("abundance")
+p + geom_root_distance()
+p + geom_tip_metric("abundance")
 ```
 
 # Clone abundance, highlights and labels
 
 `clone_size()` counts the tips assigned to each clone, or sums a per-tip
-weight column when `weight` is supplied. `facet_clone_size()` draws the
-abundance of each tip's clone in a panel aligned with the tree.
+weight column when `weight` is supplied. `geom_clone_size()` draws the
+abundance of each tip's clone in a layer alongside the tree tips (via
+`ggtreeExtra::geom_fruit()`).
 `geom_clone_highlight()` highlights the clade of every clone at the most
 recent common ancestor of its tips, and `geom_clone_label()` places a label
 there; with `size = TRUE` the label includes the number of tips.
@@ -106,8 +109,8 @@ there; with `size = TRUE` the label includes the number of tips.
 #| label: clones
 clone_size(p)
 clone_size(p, weight = "abundance")
-p + facet_clone_size()
-p + facet_clone_size(weight = "abundance")
+p + geom_clone_size()
+p + geom_clone_size(weight = "abundance")
 p + geom_clone_highlight(alpha = 0.2) + geom_clone_label(size = TRUE)
 ```
 
@@ -160,9 +163,9 @@ p +
     geom_branch_event("event") +
     geom_clone_highlight(alpha = 0.2) +
     geom_clone_label(size = TRUE) +
-    facet_root_distance() +
-    facet_clone_size() +
-    facet_tip_metric("abundance")
+    geom_root_distance() +
+    geom_clone_size() +
+    geom_tip_metric("abundance")
 
 out <- tempfile(fileext = ".tsv")
 write_clonal(annot, out)

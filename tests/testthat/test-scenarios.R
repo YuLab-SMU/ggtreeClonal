@@ -8,8 +8,10 @@ layer_geoms <- function(q) {
     vapply(q$layers, function(z) class(z$geom)[1], character(1))
 }
 
-facet_col_layers <- function(q) {
-    which(layer_geoms(q) == "GeomCol")
+fruit_layers <- function(q) {
+    which(vapply(q$layers, function(z) {
+        is.data.frame(z$data) && all(c("label", "value") %in% names(z$data))
+    }, logical(1)))
 }
 
 test_that("single-cell tumour clone/CNV tree composes all clonal layers", {
@@ -46,14 +48,12 @@ test_that("single-cell tumour clone/CNV tree composes all clonal layers", {
         geom_branch_event("cnv_event") +
         geom_clone_highlight(alpha = 0.2) +
         geom_clone_label(size = TRUE) +
-        facet_clone_size() +
-        facet_tip_metric("cnv_score")
+        geom_clone_size() +
+        geom_tip_metric("cnv_score")
 
     b <- ggplot_build(q)
     expect_s3_class(b, "ggplot_built")
-    expect_length(b$layout$panel_params, 3)
-    expect_equal(levels(q$data$.panel),
-                 c("Tree", "Clone size", "cnv_score"))
+    expect_length(b$layout$panel_params, 1)
 
     cs <- clone_size(p)
     expect_equal(cs$clone, c("sub3", "sub1", "sub2"))
@@ -97,17 +97,17 @@ test_that("single-cell tumour clone/CNV tree composes all clonal layers", {
     expect_true(all(c("sub1 (n=2)", "sub2 (n=1)", "sub3 (n=3)") %in%
                     clone_labels))
 
-    ## facet panels carry the expected values
-    col_idx <- facet_col_layers(q)
+    ## tip-aligned layers carry the expected values
+    col_idx <- fruit_layers(q)
     expect_length(col_idx, 2)
     cs_df <- q$layers[[col_idx[1]]]$data
-    expect_equal(cs_df$size[match(c("c1", "c2", "c3", "c4", "c5", "c6"),
-                                  cs_df$label)],
+    expect_equal(cs_df$value[match(c("c1", "c2", "c3", "c4", "c5", "c6"),
+                                   cs_df$label)],
                  c(2, 2, 1, 3, 3, 3))
 
     sc_df <- q$layers[[col_idx[2]]]$data
-    expect_equal(sc_df$cnv_score[match(c("c1", "c2", "c3", "c4", "c5", "c6"),
-                                       sc_df$label)],
+    expect_equal(sc_df$value[match(c("c1", "c2", "c3", "c4", "c5", "c6"),
+                                   sc_df$label)],
                  c(1.2, 0.8, 2.5, 1.9, 0.4, 6))
 })
 
@@ -141,15 +141,13 @@ test_that("lineage tracing / barcode clone tree uses the generic layers", {
     q <- p +
         geom_clone_root(label = "Founder") +
         geom_branch_event() +
-        facet_root_distance() +
-        facet_clone_size(weight = "abundance") +
-        facet_tip_metric("abundance")
+        geom_root_distance() +
+        geom_clone_size(weight = "abundance") +
+        geom_tip_metric("abundance")
 
     b <- ggplot_build(q)
     expect_s3_class(b, "ggplot_built")
-    expect_length(b$layout$panel_params, 4)
-    expect_equal(levels(q$data$.panel),
-                 c("Tree", "Root distance", "Clone size", "abundance"))
+    expect_length(b$layout$panel_params, 1)
 
     geoms <- layer_geoms(q)
     pt_idx <- which(geoms == "GeomPoint")
@@ -165,21 +163,21 @@ test_that("lineage tracing / barcode clone tree uses the generic layers", {
     expect_true(all(c("Founder", "edit1", "edit2", "edit3") %in%
                     labels))
 
-    col_idx <- facet_col_layers(q)
+    col_idx <- fruit_layers(q)
     expect_length(col_idx, 3)
     rd_df <- q$layers[[col_idx[1]]]$data
-    expect_equal(rd_df$distance[match(c("t1", "t2", "t3", "t4"),
-                                      rd_df$label)],
+    expect_equal(rd_df$value[match(c("t1", "t2", "t3", "t4"),
+                                   rd_df$label)],
                  c(2, 3, 3.5, 2.5))
 
     cs_df <- q$layers[[col_idx[2]]]$data
-    expect_equal(cs_df$size[match(c("t1", "t2", "t3", "t4"),
-                                  cs_df$label)],
+    expect_equal(cs_df$value[match(c("t1", "t2", "t3", "t4"),
+                                   cs_df$label)],
                  c(15, 15, 35, 35))
 
     ab_df <- q$layers[[col_idx[3]]]$data
-    expect_equal(ab_df$abundance[match(c("t1", "t2", "t3", "t4"),
-                                       ab_df$label)],
+    expect_equal(ab_df$value[match(c("t1", "t2", "t3", "t4"),
+                                   ab_df$label)],
                  c(10, 5, 20, 15))
 })
 
@@ -221,15 +219,13 @@ test_that("immune repertoire traits are just generic column values", {
         geom_branch_event("site") +
         geom_clone_highlight(alpha = 0.2) +
         geom_clone_label(size = TRUE) +
-        facet_root_distance() +
-        facet_clone_size() +
-        facet_tip_metric("abundance")
+        geom_root_distance() +
+        geom_clone_size() +
+        geom_tip_metric("abundance")
 
     b <- ggplot_build(q)
     expect_s3_class(b, "ggplot_built")
-    expect_length(b$layout$panel_params, 4)
-    expect_equal(levels(q$data$.panel),
-                 c("Tree", "Root distance", "Clone size", "abundance"))
+    expect_length(b$layout$panel_params, 1)
 
     geoms <- layer_geoms(q)
     pt_idx <- which(geoms == "GeomPoint")
@@ -308,17 +304,15 @@ test_that("packaged example tree table and annotation drive the generic workflow
         geom_clone_root() +
         geom_branch_event("event") +
         ggtree::geom_transition("state") +
-        facet_root_distance() +
-        facet_clone_size() +
+        geom_root_distance() +
+        geom_clone_size() +
         geom_clone_highlight(alpha = 0.2) +
         geom_clone_label(size = TRUE) +
-        facet_tip_metric("abundance")
+        geom_tip_metric("abundance")
 
     b <- ggplot_build(q)
     expect_s3_class(b, "ggplot_built")
-    expect_length(b$layout$panel_params, 4)
-    expect_equal(levels(q$data$.panel),
-                 c("Tree", "Root distance", "Clone size", "abundance"))
+    expect_length(b$layout$panel_params, 1)
 
     labels <- unlist(lapply(b$data, function(z) {
         if ("label" %in% names(z)) as.character(z$label) else character(0)
@@ -327,15 +321,15 @@ test_that("packaged example tree table and annotation drive the generic workflow
                     labels))
     expect_true(all(c("A123G", "B456T", "C789A") %in% labels))
 
-    col_idx <- facet_col_layers(q)
+    col_idx <- fruit_layers(q)
     expect_length(col_idx, 3)
     rd_df <- q$layers[[col_idx[1]]]$data
-    expect_equal(rd_df$distance[match(c("A", "B", "C", "D", "E"),
-                                      rd_df$label)],
+    expect_equal(rd_df$value[match(c("A", "B", "C", "D", "E"),
+                                   rd_df$label)],
                  c(4, 5, 3, 3, 4))
 
     ab_df <- q$layers[[col_idx[3]]]$data
-    expect_equal(ab_df$abundance[match(c("A", "B", "C", "D", "E"),
-                                       ab_df$label)],
+    expect_equal(ab_df$value[match(c("A", "B", "C", "D", "E"),
+                                   ab_df$label)],
                  c(5, 3, 2, 4, 1))
 })

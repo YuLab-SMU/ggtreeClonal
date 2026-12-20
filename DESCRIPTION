@@ -1,22 +1,23 @@
 Package: ggtreeClonal
 Title: Visualize Clonal Lineage Trees with 'ggtree'
-Version: 0.0.1.002
+Version: 0.0.1.003
 Authors@R: c(
     person(given = "Guangchuang", family = "Yu",
            email = "guangchuangyu@gmail.com",
            role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-6485-8781")))
 Description: 'ggtreeClonal' extends 'ggtree' with layers and helpers for
-    visualizing clonal lineage trees, such as B cell receptor and T cell
-    receptor lineage trees and single-cell clone phylogenies. It annotates
-    the germline root, somatic hypermutation load and mutation sites,
-    isotype transitions along branches, and clone abundance, and adds
-    panels aligned with the tree tips for mutation load and clone size.
+    visualizing clonal lineage trees, such as lineage tracing,
+    single-cell clone phylogenies and clonal evolution. It annotates the
+    tree root, root-to-tip distances and branch events, highlights and
+    labels clones, and adds panels aligned with the tree tips for clone
+    abundance and any per-tip metric. Immune repertoire lineage trees are
+    one application among others.
 Depends:
     R (>= 4.2.0)
 Imports:
     ggplot2,
-    ggtree,
+    ggtree (>= 4.5.2.009),
     grid,
     rlang,
     stats,

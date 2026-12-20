@@ -27,90 +27,113 @@ library(ggplot2)
 
 # Introduction
 
-`ggtreeClonal` adds clonal-lineage annotation layers to the `ggtree` grammar
-of graphics. The package follows the same division of labour as the rest of
-the `ggtree` family: `treeio` reads and writes tree data, `ggtree` provides
-the generic layers, and `ggtreeClonal` adds the domain-oriented layers.
+`ggtreeClonal` adds domain-neutral clonal-lineage annotation layers to the
+`ggtree` grammar of graphics. It applies to clonal lineage trees in general,
+such as lineage tracing, single-cell clone phylogenies and clonal evolution;
+immune repertoire lineage trees are one application among others. The
+package follows the same division of labour as the rest of the `ggtree`
+family: `treeio` reads and writes tree data, `ggtree` provides the generic
+layers, and `ggtreeClonal` adds the clonal-lineage layers.
 
 The package provides:
 
-* `geom_germline()` to mark the germline root of a clonal lineage tree;
-* `shm_load()` and `facet_shm()` to compute and display somatic
-  hypermutation (SHM) load;
-* `geom_mutation_site()` to mark mutation sites along branches;
-* `geom_isotype()` to draw isotype transitions along branches;
+* `geom_clone_root()` to mark the root of a clonal lineage tree;
+* `root_distance()`, `facet_root_distance()` and `facet_tip_metric()` to
+  compute and display root-to-node distances and any numeric tip metric;
+* `geom_branch_event()` to mark branch events along branches;
+* `geom_clone_highlight()` and `geom_clone_label()` to highlight and label
+  the clade of every clone;
 * `clone_size()` and `facet_clone_size()` to display clone abundance.
+
+Discrete state transitions along branches are handled by
+`ggtree::geom_transition()`, and counted by `ggtree::transition_summary()`.
 
 # Quick start
 
-Build a small synthetic lineage tree whose branch lengths are in mutation
-units, and attach clone labels to the tips:
+Build a small synthetic lineage tree with branch lengths and attach clone
+labels and a numeric per-tip metric to the tips:
 
 ```{r}
 #| label: quick-start
 tr <- ape::read.tree(text = "(((A:2,B:3):1,C:2):1,(D:2,E:3):1);")
 meta <- data.frame(
     label = tr$tip.label,
-    clone = c("clonotype_1", "clonotype_1", "clonotype_2",
-              "clonotype_3", "clonotype_3")
+    clone = c("clone_1", "clone_1", "clone_2", "clone_3", "clone_3"),
+    score = c(0.1, 0.4, 0.7, 0.2, 0.9)
 )
 
 p <- ggtree(tr) %<+% meta +
-    geom_germline()
+    geom_clone_root()
 p
 ```
 
-# Somatic hypermutation load
+# Root distance and per-tip metrics
 
-`shm_load()` returns the root-to-node distance of every node. With branch
-lengths in mutations this is the SHM load. `facet_shm()` draws the load of
-every tip in a panel aligned with the tree tips.
+`root_distance()` returns the cumulative branch length from the root to
+every node, in whatever unit the branch lengths use. `facet_root_distance()`
+draws the distance of every tip in a panel aligned with the tree tips, and
+`facet_tip_metric()` does the same for any numeric per-tip column.
 
 ```{r}
-#| label: shm
-head(shm_load(tr))
-p + facet_shm()
+#| label: root-distance
+head(root_distance(tr))
+p + facet_root_distance()
+p + facet_tip_metric("score")
 ```
 
-# Clone abundance
+# Clone abundance, highlights and labels
 
 `clone_size()` counts the tips assigned to each clone. `facet_clone_size()`
 draws the abundance of each tip's clone in a panel aligned with the tree.
+`geom_clone_highlight()` highlights the clade of every clone at the most
+recent common ancestor of its tips, and `geom_clone_label()` places a label
+there; with `size = TRUE` the label includes the number of tips.
 
 ```{r}
-#| label: clone-size
+#| label: clones
 clone_size(p)
-p + facet_shm() + facet_clone_size()
+p + facet_root_distance() + facet_clone_size()
+p + geom_clone_highlight(alpha = 0.2) + geom_clone_label(size = TRUE)
 ```
 
-# Mutation sites and isotype transitions
+# Branch events
 
-`geom_mutation_site()` marks a tree-data column of mutation sites at the
-branch midpoints:
+`geom_branch_event()` marks a tree-data column of events at the branch
+midpoints. The column may be a list column, in which case the non-missing,
+non-empty elements of each entry are joined with `"; "`:
 
 ```{r}
-#| label: mutation-site
+#| label: branch-event
 d <- p$data
-d$site <- NA_character_
-d$site[d$node == 1] <- "A123G"
-d$site[d$node == 2] <- "C456T"
-p_site <- p
-p_site$data <- d
-p_site + geom_mutation_site("site")
+d$event <- NA_character_
+d$event[d$node == 1] <- "A123G"
+d$event[d$node == 2] <- "C456T"
+p_event <- p
+p_event$data <- d
+p_event + geom_branch_event("event")
+
+d$events <- vector("list", nrow(d))
+d$events[[1]] <- c("A123G", "C456T")
+p_list <- p
+p_list$data <- d
+p_list + geom_branch_event("events")
 ```
 
-`geom_isotype()` draws an arrow along each branch where a discrete state
-changes between the parent and the child node. The state must be present on
-internal nodes as well as on tips:
+# Discrete state transitions
+
+State transitions along branches are drawn with `ggtree::geom_transition()`.
+The state must be present on internal nodes as well as on tips:
 
 ```{r}
-#| label: isotype
+#| label: transitions
 d <- p$data
-d$isotype <- "IgM"
-ab <- d$label %in% c("A", "B")
-ab_parent <- unique(d$parent[ab])
-d$isotype[ab | d$node %in% ab_parent] <- "IgG1"
-p_iso <- p
-p_iso$data <- d
-p_iso + geom_isotype("isotype", label = TRUE)
+d$state <- "A"
+root <- d$node[d$parent == d$node]
+kids <- setdiff(d$node[d$parent == root], root)
+clade <- c(kids[1], d$node[d$parent == kids[1]])
+d$state[d$node %in% clade] <- "B"
+p_state <- p
+p_state$data <- d
+p_state + ggtree::geom_transition("state")
+ggtree::transition_summary(p_state, "state")
 ```

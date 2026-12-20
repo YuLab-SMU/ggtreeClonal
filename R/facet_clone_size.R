@@ -47,16 +47,6 @@ ggplot_add.clone_size_layer <- function(object, plot, object_name, ...) {
     size <- cs$size[match(as.character(tips[[object$clone]]), cs$clone)]
     df <- data.frame(label = tips$label, size = size,
                      stringsAsFactors = FALSE)
-    args <- object$params
-    if (is.null(args$orientation) && .is_col_geom(object$geom)) {
-        args$orientation <- "y"
-    }
-    if (is.null(args$width) && .is_col_geom(object$geom)) {
-        args$width <- 0.8
-    }
-    do.call(ggtree::facet_plot,
-            c(list(p = plot, panel = object$panel, data = df,
-                   geom = object$geom,
-                   mapping = ggplot2::aes(x = .data$size), align = "y"),
-              args))
+    .facet_tip_panel(plot, object$panel, df, "size", object$geom,
+                     object$params)
 }

@@ -1,22 +1,23 @@
-#' Somatic hypermutation load along a clonal lineage tree
+#' Cumulative branch length from the root to every node
 #'
-#' Computes the cumulative branch length from the germline root to every
-#' node of a clonal lineage tree. When branch lengths are in mutation
-#' units (the usual convention for clonal trees), the root distance equals
-#' the somatic hypermutation (SHM) load of the sequence at that node.
+#' Computes the cumulative branch length from the root to every node of a
+#' tree. The result is independent of the unit of the branch lengths:
+#' when branch lengths are in mutations it is the mutational load, when
+#' they are in substitutions per site it is the divergence from the root,
+#' and so on.
 #'
 #' @param x a `treedata` object, a `phylo` tree, a `ggtree` plot or a tree
 #'   data frame with `node`, `parent` and `branch.length` columns.
 #' @return a data frame with columns `node`, `parent`, `label`, `isTip`
-#'   and `shm` (the root distance).
+#'   and `distance` (the root distance).
 #' @export
 #' @examples
 #' tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
-#' shm_load(tr)
-shm_load <- function(x) {
+#' root_distance(tr)
+root_distance <- function(x) {
     d <- .clonal_tree_data(x)
     if (!"branch.length" %in% names(d)) {
-        stop("tree data does not contain `branch.length`; SHM load needs branch lengths in mutations",
+        stop("tree data does not contain `branch.length`; root distance needs branch lengths",
              call. = FALSE)
     }
     n <- nrow(d)
@@ -27,7 +28,7 @@ shm_load <- function(x) {
     }
     parent_row[root] <- NA_integer_
     if (anyNA(d$branch.length[!root])) {
-        stop("`branch.length` contains missing values; SHM load cannot be computed",
+        stop("`branch.length` contains missing values; root distance cannot be computed",
              call. = FALSE)
     }
     dist <- rep(NA_real_, n)
@@ -48,5 +49,5 @@ shm_load <- function(x) {
              call. = FALSE)
     }
     data.frame(node = d$node, parent = d$parent, label = d$label,
-               isTip = d$isTip, shm = dist, stringsAsFactors = FALSE)
+               isTip = d$isTip, distance = dist, stringsAsFactors = FALSE)
 }

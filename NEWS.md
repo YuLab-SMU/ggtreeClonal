@@ -1,4 +1,6 @@
-# ggtreeClonal 0.0.1.002
+# ggtreeClonal 0.0.1.003
+
++ generalize the API to domain-neutral names (`geom_clone_root()`, `root_distance()`, `facet_root_distance()`, `geom_branch_event()`), add `facet_tip_metric()`, `geom_clone_highlight()`, `geom_clone_label()`, and use `ggtree::geom_transition()` for discrete state transitions (2026-12-20, Sun)
 
 + `read_clonal()` and `write_clonal()` read and write clone annotation tables (TSV/CSV) using base R with no new dependencies (2026-12-20, Sun)
 

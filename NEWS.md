@@ -1,8 +1,11 @@
-# ggtreeClonal 0.0.1.011
+# ggtreeClonal 0.0.1.012
 
 + audit fixes: layers no longer abort when a column holds no drawable values — `geom_clone_size()`, `geom_tip_metric()`, `geom_root_distance()` and `geom_clone_multiome()` now warn and skip instead of failing inside `ggtreeExtra::geom_fruit()` on an all-`NA` column, and tips without a value are dropped from the layer data so ggplot no longer warns about removed rows (2026-12-20, Sun)
 + `geom_clone_highlight()` no longer leaks `clone.x`/`clone.y` into the legend: the layer data uses an internal column name and the legend title is the clone column name (or the new `name` argument) (2026-12-20, Sun)
 + tip layers now work when the tree data already has a `value` column, which `ggtreeExtra::geom_fruit()` rejects as a name clash (2026-12-20, Sun)
++ `geom_clone_prevalence()` renames its `panel` argument to `track`, which matches what it does (split rows into separate tip-aligned tracks) and no longer reads like a ggplot2 facet (2026-12-20, Sun)
++ `geom_branch_event()` gains `nudge`, which shifts the event labels by a fraction of the x range so that labels on deep nodes can be moved outwards in circular layouts, where the arc length between two angles shrinks with the radius; the points stay on the branches (2026-12-20, Sun)
++ missing-column errors are now produced by one helper, so every layer reports `column \`x\` was not found in <the tree data|`data`>` with singular/plural agreement (2026-12-20, Sun)
 + the Description and the package-level documentation now describe all exported functions (2026-12-20, Sun)
 
 + `geom_clone_prevalence()` draws clone prevalence/CCF over time as tip-aligned tracks (a tree-aware alternative to fishplot); `geom_tip_event()` overlays treatment/sampling/CNV events beside the tips (2026-12-20, Sun)

@@ -66,10 +66,7 @@ ggplot_add.state_uncertainty_layer <- function(object, plot, object_name, ...) {
              call. = FALSE)
     }
     tbl <- as.data.frame(object$data)
-    if (!object$node %in% names(tbl)) {
-        stop("node column `", object$node, "` was not found in `data`",
-             call. = FALSE)
-    }
+    .stop_missing_cols(object$node, tbl, "`data`")
 
     cols <- object$columns
     if (is.numeric(cols)) cols <- names(tbl)[cols]
@@ -81,11 +78,7 @@ ggplot_add.state_uncertainty_layer <- function(object, plot, object_name, ...) {
         stop("at least two numeric probability columns are required",
              call. = FALSE)
     }
-    missing_cols <- setdiff(cols, names(tbl))
-    if (length(missing_cols)) {
-        stop("probability column(s) not found in `data`: ",
-             paste(missing_cols, collapse = ", "), call. = FALSE)
-    }
+    .stop_missing_cols(cols, tbl, "`data`")
     if (!all(vapply(tbl[cols], is.numeric, logical(1)))) {
         stop("probability columns must be numeric", call. = FALSE)
     }

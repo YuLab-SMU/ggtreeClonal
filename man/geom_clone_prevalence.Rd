@@ -9,7 +9,7 @@ geom_clone_prevalence(
   clone = "clone",
   time = "timepoint",
   value = "prev",
-  panel = NULL,
+  track = NULL,
   geom = c("stack", "line", "area"),
   palette = NULL,
   ...,
@@ -32,7 +32,7 @@ of the tree data is used to expand each clone to all of its tips.}
 
 \item{value}{name of the prevalence column in \code{data} (default \code{"prev"}).}
 
-\item{panel}{optional name of a column in \code{data} that splits the rows into
+\item{track}{optional name of a column in \code{data} that splits the rows into
 separate stacked tracks when \code{facet = FALSE}. Ignored when \code{facet = TRUE}.}
 
 \item{geom}{one of \code{"stack"}, \code{"line"} or \code{"area"}. \code{"stack"} draws one

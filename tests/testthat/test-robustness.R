@@ -183,3 +183,78 @@ test_that("geom_clone_highlight does not leak clone.x into the legend", {
     expect_equal((p + geom_clone_highlight(name = "Subclone"))$labels$fill,
                  "Subclone")
 })
+
+test_that("missing-column messages are consistent across layers", {
+    tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
+    p <- ggtree(tr)
+
+    ## a single absent tree-data column
+    expect_error(p + geom_tip_metric("nope"),
+                 "column `nope` was not found in the tree data")
+    expect_error(p + geom_clone_size(clone = "nope"),
+                 "column `nope` was not found in the tree data")
+    expect_error(p + geom_branch_event("nope"),
+                 "column `nope` was not found in the tree data")
+
+    ## a single absent column in a caller-supplied table
+    expect_error(p + geom_state_uncertainty(
+        data.frame(node = 5, A = 0.5, B = 0.5), columns = c("A", "nope")),
+        "column `nope` was not found in `data`")
+
+    ## singular/plural agreement
+    expect_error(p + geom_tip_event(data.frame(label = "a", time = 1)),
+                 "column `event` was not found in `data`")
+    expect_error(p + geom_tip_event(data.frame(time = 1)),
+                 "columns `label`, `event` were not found in `data`")
+    p2 <- ggtree(tr)
+    p2$data$clone <- ifelse(p2$data$isTip, "C1", NA_character_)
+    expect_error(clone_shared(p2, groups = "nope"),
+                 "column `nope` was not found in the tree data")
+})
+
+test_that("geom_branch_event nudge moves labels but not the points", {
+    tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
+    p <- ggtree(tr)
+    d <- p$data
+    d$event <- NA_character_
+    d$event[which(!d$isTip)[1:2]] <- c("e1", "e2")
+    p$data <- d
+
+    q0 <- p + geom_branch_event("event")
+    q1 <- p + geom_branch_event("event", nudge = 0.15)
+    geoms <- vapply(q0$layers, function(z) class(z$geom)[1], character(1))
+    i_pt <- which(geoms == "GeomPoint")
+    i_tx <- which(geoms == "GeomText")
+    b0 <- ggplot_build(q0)
+    b1 <- ggplot_build(q1)
+
+    expect_equal(b0$data[[i_pt]]$x, b1$data[[i_pt]]$x)
+    expect_equal(b0$data[[i_pt]]$y, b1$data[[i_pt]]$y)
+    xr <- diff(range(p$data$x, na.rm = TRUE))
+    expect_equal(b1$data[[i_tx]]$x - b0$data[[i_tx]]$x,
+                 rep(0.15 * xr, length(b0$data[[i_tx]]$x)))
+
+    expect_error(p + geom_branch_event("event", nudge = "x"), "single number")
+})
+
+test_that("geom_clone_prevalence track= splits rows into separate tracks", {
+    tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
+    p <- ggtree(tr)
+    labs <- c("a", "b", "c", "d")
+    idx <- match(p$data$label, labs)
+    p$data$clone <- ifelse(p$data$isTip, c("C1", "C1", "C2", "C2")[idx],
+                           NA_character_)
+    long <- data.frame(clone = rep(c("C1", "C2"), each = 4),
+                       timepoint = rep(c(1, 2, 1, 2), 2),
+                       prev = c(0.5, 0.8, 0.4, 0.3, 0.5, 0.2, 0.6, 0.7),
+                       sample = rep(c("s1", "s2"), 4),
+                       stringsAsFactors = FALSE)
+
+    one <- p + geom_clone_prevalence(long, geom = "line")
+    two <- p + geom_clone_prevalence(long, geom = "line", track = "sample")
+    expect_gt(length(two$layers), length(one$layers))
+    expect_s3_class(ggplot_build(one), "ggplot_built")
+    expect_s3_class(ggplot_build(two), "ggplot_built")
+    expect_error(p + geom_clone_prevalence(long, track = "nope"),
+                 "column `nope` was not found in `data`")
+})

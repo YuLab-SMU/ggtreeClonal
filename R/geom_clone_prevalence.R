@@ -24,7 +24,7 @@
 #'   of the tree data is used to expand each clone to all of its tips.
 #' @param time name of the time column in `data` (default `"timepoint"`).
 #' @param value name of the prevalence column in `data` (default `"prev"`).
-#' @param panel optional name of a column in `data` that splits the rows into
+#' @param track optional name of a column in `data` that splits the rows into
 #'   separate stacked tracks when `facet = FALSE`. Ignored when `facet = TRUE`.
 #' @param geom one of `"stack"`, `"line"` or `"area"`. `"stack"` draws one
 #'   horizontal bar per tip with [ggtreeExtra::position_stackx()], stacking
@@ -81,12 +81,12 @@
 #' pc$data$clone <- p$data$clone
 #' pc + geom_clone_prevalence(long, geom = "line")
 geom_clone_prevalence <- function(data, clone = "clone", time = "timepoint",
-                                  value = "prev", panel = NULL,
+                                  value = "prev", track = NULL,
                                   geom = c("stack", "line", "area"),
                                   palette = NULL, ..., facet = FALSE) {
     geom <- match.arg(geom)
     structure(list(data = data, clone = clone, time = time, value = value,
-                   panel = panel, geom = geom, palette = palette,
+                   track = track, geom = geom, palette = palette,
                    facet = facet, params = list(...)),
               class = "clone_prevalence_layer")
 }
@@ -99,12 +99,7 @@ geom_clone_prevalence <- function(data, clone = "clone", time = "timepoint",
     tips <- d[d$isTip, , drop = FALSE]
     src <- as.data.frame(object$data)
 
-    req <- c(object$time, object$value)
-    miss <- setdiff(req, names(src))
-    if (length(miss)) {
-        stop("column(s) not found in `data`: ",
-             paste(miss, collapse = ", "), call. = FALSE)
-    }
+    .stop_missing_cols(c(object$time, object$value), src, "`data`")
     if (!is.numeric(src[[object$value]])) {
         stop("value column `", object$value, "` should be numeric",
              call. = FALSE)
@@ -120,8 +115,8 @@ geom_clone_prevalence <- function(data, clone = "clone", time = "timepoint",
         stop("column `", object$clone, "` was not found in the tree data",
              call. = FALSE)
     }
-    if (!is.null(object$panel) && !object$panel %in% names(src)) {
-        stop("column `", object$panel, "` was not found in `data`",
+    if (!is.null(object$track) && !object$track %in% names(src)) {
+        stop("column `", object$track, "` was not found in `data`",
              call. = FALSE)
     }
 
@@ -165,8 +160,8 @@ geom_clone_prevalence <- function(data, clone = "clone", time = "timepoint",
         )
         if (!is.null(lower)) one$.gcp_lower <- lower[i]
         if (!is.null(upper)) one$.gcp_upper <- upper[i]
-        if (!is.null(object$panel)) {
-            one$.gcp_panel <- as.character(src[[object$panel]][i])
+        if (!is.null(object$track)) {
+            one$.gcp_track <- as.character(src[[object$track]][i])
         }
         out[[i]] <- one
     }
@@ -230,12 +225,12 @@ ggplot_add.clone_prevalence_layer <- function(object, plot, object_name, ...) {
             use_fill <- TRUE
         }
     } else {
-        groups <- if (is.null(object$panel)) {
+        groups <- if (is.null(object$track)) {
             list(long)
         } else {
-            keys <- unique(long$.gcp_panel)
+            keys <- unique(long$.gcp_track)
             lapply(keys, function(k) {
-                long[long$.gcp_panel == k, , drop = FALSE]
+                long[long$.gcp_track == k, , drop = FALSE]
             })
         }
         for (i in seq_along(groups)) {

@@ -13,6 +13,12 @@
 #' @param label logical; draw the event text at the branch midpoint.
 #' @param label_args optional list of additional arguments passed to
 #'   [ggplot2::geom_text()], merging over the defaults.
+#' @param nudge numeric, fraction of the x range added to the label position
+#'   only (the points stay on the branches). In a circular layout the arc
+#'   length between two angles shrinks with the radius, so labels on deep
+#'   nodes crowd near the centre; increasing `nudge` pushes them outwards
+#'   where the same angular separation covers more room. Negative values pull
+#'   them inwards. Defaults to `0`.
 #' @return a layer that can be added to a `ggtree` plot.
 #' @export
 #' @examples
@@ -29,10 +35,14 @@
 #' p$data <- d
 #' p + geom_branch_event("events")
 geom_branch_event <- function(column = "event", mapping = NULL, ...,
-                              label = TRUE, label_args = list()) {
+                              label = TRUE, label_args = list(),
+                              nudge = 0) {
+    if (!is.numeric(nudge) || length(nudge) != 1L || is.na(nudge)) {
+        stop("`nudge` should be a single number", call. = FALSE)
+    }
     structure(list(column = column, mapping = mapping,
                    params = list(...), label = label,
-                   label_args = label_args),
+                   label_args = label_args, nudge = nudge),
               class = "branch_event_layer")
 }
 
@@ -76,12 +86,17 @@ ggplot_add.branch_event_layer <- function(object, plot, object_name, ...) {
     plot <- plot + do.call(ggplot2::geom_point,
         c(list(data = df, mapping = base, inherit.aes = FALSE), pt))
     if (isTRUE(object$label)) {
+        lab_df <- df
+        if (object$nudge != 0) {
+            xr <- range(plot$data$x, na.rm = TRUE)
+            lab_df$branch <- lab_df$branch + object$nudge * diff(xr)
+        }
         lab_map <- ggplot2::aes(x = .data$branch, y = .data$y,
                                 label = !!rlang::sym(col))
         if (!is.null(object$mapping)) {
             lab_map <- utils::modifyList(lab_map, object$mapping)
         }
-        la <- list(data = df, mapping = lab_map, inherit.aes = FALSE,
+        la <- list(data = lab_df, mapping = lab_map, inherit.aes = FALSE,
                    vjust = -0.6)
         if (length(object$label_args)) {
             la <- utils::modifyList(la, object$label_args)

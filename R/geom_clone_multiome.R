@@ -178,11 +178,7 @@ ggplot_add.clone_multiome_layer <- function(object, plot, object_name, ...) {
     if (lab_col %in% cols) {
         stop("the label column cannot be drawn as a modality", call. = FALSE)
     }
-    missing_cols <- setdiff(cols, names(src))
-    if (length(missing_cols)) {
-        stop("modality column(s) not found in `data`: ",
-             paste(missing_cols, collapse = ", "), call. = FALSE)
-    }
+    .stop_missing_cols(cols, src, "`data`")
 
     lab_cols <- object$label_columns
     if (!is.null(lab_cols)) {

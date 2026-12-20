@@ -9,7 +9,8 @@ geom_branch_event(
   mapping = NULL,
   ...,
   label = TRUE,
-  label_args = list()
+  label_args = list(),
+  nudge = 0
 )
 }
 \arguments{
@@ -23,6 +24,13 @@ geom_branch_event(
 
 \item{label_args}{optional list of additional arguments passed to
 \code{\link[ggplot2:geom_text]{ggplot2::geom_text()}}, merging over the defaults.}
+
+\item{nudge}{numeric, fraction of the x range added to the label position
+only (the points stay on the branches). In a circular layout the arc
+length between two angles shrinks with the radius, so labels on deep
+nodes crowd near the centre; increasing \code{nudge} pushes them outwards
+where the same angular separation covers more room. Negative values pull
+them inwards. Defaults to \code{0}.}
 }
 \value{
 a layer that can be added to a \code{ggtree} plot.

@@ -73,12 +73,7 @@ ggplot_add.tip_event_layer <- function(object, plot, object_name, ...) {
              call. = FALSE)
     }
     src <- as.data.frame(object$data)
-    req <- c(object$label, object$x, object$event)
-    miss <- setdiff(req, names(src))
-    if (length(miss)) {
-        stop("column(s) not found in `data`: ",
-             paste(miss, collapse = ", "), call. = FALSE)
-    }
+    .stop_missing_cols(c(object$label, object$x, object$event), src, "`data`")
     if (!"label" %in% names(d)) {
         stop("the tree data has no `label` column", call. = FALSE)
     }

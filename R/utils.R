@@ -123,6 +123,19 @@
     any(!is.na(x))
 }
 
+## One consistent message for columns that were expected but are absent.
+## `where` names the object: "the tree data" for columns read off a
+## `ggtree` plot, "`data`" for a table supplied by the caller.
+.stop_missing_cols <- function(cols, data, where = "the tree data") {
+    missing <- setdiff(cols, names(data))
+    if (!length(missing)) return(invisible(NULL))
+    plural <- length(missing) > 1L
+    stop(if (plural) "columns " else "column ",
+         paste0("`", missing, "`", collapse = ", "),
+         if (plural) " were not found in " else " was not found in ",
+         where, call. = FALSE)
+}
+
 ## Apply a monotone transform to numeric per-tip values. For log transforms
 ## the standard log is used when every value is positive; if any value is
 ## non-positive the whole vector uses a symlog-style transform so zeros and

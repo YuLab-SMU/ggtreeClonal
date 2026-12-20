@@ -13,11 +13,7 @@
 ## once per distinct group (deduplicated), so an expanded clone with several
 ## sequences from the same patient is not mistaken for a cross-group clone.
 .shared_clone_table <- function(d, clone, groups, min_groups = 2L) {
-    miss <- setdiff(c(clone, groups), names(d))
-    if (length(miss)) {
-        stop("column(s) `", paste(miss, collapse = "`, `"),
-             "` were not found in the tree data", call. = FALSE)
-    }
+    .stop_missing_cols(c(clone, groups), d)
     if (length(min_groups) != 1L || is.na(min_groups) ||
         !is.numeric(min_groups) || min_groups < 0) {
         stop("`min_groups` should be a single non-negative number",

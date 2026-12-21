@@ -1,6 +1,6 @@
 Package: ggtreeClonal
 Title: Visualize Clonal Lineage Trees with 'ggtree'
-Version: 0.99.0
+Version: 0.99.0.001
 Authors@R: c(
     person(given = "Guangchuang", family = "Yu",
            email = "guangchuangyu@gmail.com",

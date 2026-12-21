@@ -170,6 +170,14 @@ optional `lower`/`upper` columns are drawn as two bounding lines (a filled
 ribbon does not build inside `geom_fruit()`). Only supplied prevalence values
 are drawn — no CCF estimation or timepoint interpolation.
 
+Two limits follow from `ggtreeExtra` and are worth knowing before choosing a
+`geom`. A line or area track cannot be offset, so it is drawn from the left
+edge of the tree and cannot be pushed beside the tips (the layer warns about
+this); use `"stack"` or `facet = TRUE` when the track has to sit beside the
+tips. With `facet = TRUE` every timepoint is its own track and each track is
+normalised on its own, so bar lengths compare within a timepoint but not
+across timepoints — read the panels as shapes over time.
+
 ```r
 tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
 q <- ggtree(tr)
@@ -181,11 +189,12 @@ long <- data.frame(clone = rep(c("C1", "C2"), each = 3),
                    timepoint = rep(c(0, 1, 2), 2),
                    prev = c(0.1, 0.4, 0.7, 0.3, 0.6, 0.9))
 q + geom_clone_prevalence(long)                  # stacked bar
-q + geom_clone_prevalence(long, geom = "line")
-q + geom_clone_prevalence(long, geom = "area")
 q + geom_clone_prevalence(long, facet = TRUE)    # one bar per timepoint
 q + geom_clone_prevalence(long, geom = "line",
                           palette = c(C1 = "#E69F00", C2 = "#56B4E9"))
+# line and area tracks cannot be offset by ggtreeExtra, so they are drawn from
+# the left edge of the tree and warn; they remain useful as overlays
+suppressWarnings(q + geom_clone_prevalence(long, geom = "area"))
 ```
 
 Figure: clone prevalence over time shown as tracks aligned to the tips of a
@@ -297,6 +306,59 @@ aligned <- align_tip_tracks(q_track, order_by = "score",
 aligned$annotations[[1]]
 ```
 
+## Tuning the layers
+
+A few arguments apply across the layers. The example below builds a small
+self-contained plot to show them.
+
+```r
+tt <- ape::read.tree(text = "(((a:1,b:1):1,(c:1,d:1):1):1,(e:1,f:1):1);")
+pt <- ggtree(tt)
+labs <- c("a", "b", "c", "d", "e", "f")
+idx <- match(pt$data$label, labs)
+pt$data$clone <- ifelse(pt$data$isTip,
+                        c("C1", "C1", "C1", "C2", "C3", "C3")[idx],
+                        NA_character_)
+pt$data$group <- ifelse(pt$data$isTip,
+                        c("P1", "P2", "P3", "P1", "P1", "P2")[idx],
+                        NA_character_)
+pt$data$event <- NA_character_
+pt$data$event[which(!pt$data$isTip)[1:2]] <- c("mut-A", "mut-B")
+
+prev <- data.frame(clone = rep(c("C1", "C2", "C3"), each = 2),
+                   timepoint = rep(c(0, 1), 3),
+                   prev = c(0.5, 0.8, 0.3, 0.2, 0.2, 0.1))
+ev <- data.frame(label = labs, time = seq_along(labs),
+                 event = rep(c("diagnosis", "relapse"), 3))
+
+# `nudge` moves the event labels only, never the points. In a circular layout
+# the arc length between two angles shrinks with the radius, so labels on deep
+# nodes crowd near the centre; nudging pushes them outwards.
+pt + geom_branch_event("event", nudge = 0.12)
+ptc <- ggtree(tt, layout = "circular")
+ptc$data$event <- pt$data$event
+ptc + geom_branch_event("event", nudge = 0.15)
+
+# legend titles are set by the layer and can be overridden with `name`
+pt + geom_clone_shared(clone = "clone", groups = "group",
+                       name = "Shared clone")
+pt + geom_clone_assignment(name = "Assignment")
+pt + geom_clone_prevalence(prev, name = "Prevalence")
+pt + geom_tip_event(ev, name = "Sampling")
+
+# an explicit palette gives that layer its own scale (via ggnewscale), so two
+# layers that colour different clone sets do not overwrite each other
+pt + geom_clone_shared(clone = "clone", groups = "group",
+                       palette = c(C1 = "#8C6BB1"), name = "Shared clone") +
+    geom_clone_prevalence(prev, facet = TRUE,
+                          palette = c(C1 = "#41B6C4", C2 = "#FDAE6B"),
+                          name = "Prevalence")
+```
+
+`geom_tip_metric(limits = )` restricts the track's pseudo axis only; it never
+changes the tree coordinates. Do not use `xlim()` or `scale_x_*()` for this,
+because those act on the shared x scale of the whole plot.
+
 ## Layers and helpers
 
 - `geom_clone_root()` marks the root of a clonal lineage tree, labelling it
@@ -346,7 +408,8 @@ generic functions; there is no immune-specific API.
 ## Install
 
 ```r
-# install ggtree (>= 4.5.2.009) and treeio (>= 1.39.1.007) from Bioconductor first
-BiocManager::install(c("ggtree", "treeio"))
+# install ggtree (>= 4.5.2.009), ggtreeExtra, ggnewscale and treeio
+# (>= 1.39.1.007) from Bioconductor first
+BiocManager::install(c("ggtree", "ggtreeExtra", "ggnewscale", "treeio"))
 remotes::install_github("YuLab-SMU/ggtreeClonal")
 ```

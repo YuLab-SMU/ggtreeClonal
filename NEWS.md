@@ -1,3 +1,7 @@
+# ggtreeClonal 0.99.0.001
+
++ synchronize the README, vignette and book chapter with the current API: document `nudge`, `name`, per-layer palettes and the prevalence track limits, and add the missing layers to the chapter (2026-12-21, Mon)
+
 # ggtreeClonal 0.99.0
 
 + version reset to 0.99.0 for the Bioconductor submission and the R dependency follows the current release; `SingleCell` added to biocViews (2026-12-21, Mon)

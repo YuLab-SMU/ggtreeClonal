@@ -197,6 +197,15 @@ timepoint in separate stacked tracks. `palette` maps clones to colours and
 optional `lower`/`upper` columns become two bounding lines. Only supplied
 prevalence values are drawn — no CCF estimation or timepoint interpolation.
 
+Two limits come from `ggtreeExtra` and shape the choice of `geom`. A line or
+area track cannot be offset, so it is drawn from the left edge of the tree and
+cannot be placed beside the tips (the layer warns about this); use `"stack"`
+or `facet = TRUE` when the track has to sit beside the tips. With
+`facet = TRUE` every timepoint gets its own track and each track is normalised
+separately, so bar lengths are comparable within a timepoint but not across
+timepoints: read the panels as shapes over time rather than as absolute
+lengths.
+
 ```{r}
 #| label: clone-prevalence
 #| fig-cap: Clone prevalence over time shown as tracks aligned to the tips of a clonal lineage tree.
@@ -210,11 +219,12 @@ long <- data.frame(clone = rep(c("C1", "C2"), each = 3),
                    timepoint = rep(c(0, 1, 2), 2),
                    prev = c(0.1, 0.4, 0.7, 0.3, 0.6, 0.9))
 q + geom_clone_prevalence(long)
-q + geom_clone_prevalence(long, geom = "line")
-q + geom_clone_prevalence(long, geom = "area")
 q + geom_clone_prevalence(long, facet = TRUE)
 q + geom_clone_prevalence(long, geom = "line",
                           palette = c(C1 = "#E69F00", C2 = "#56B4E9"))
+# line and area tracks cannot be offset by ggtreeExtra, so they are drawn from
+# the left edge of the tree and warn; they are still useful as overlays
+suppressWarnings(q + geom_clone_prevalence(long, geom = "area"))
 ```
 
 # Events beside the tips
@@ -402,6 +412,59 @@ out <- tempfile(fileext = ".tsv")
 write_clonal(annot, out)
 read_clonal(out)
 ```
+
+# Tuning the layers
+
+Three arguments control how the layers behave on crowded or combined plots.
+
+`geom_branch_event(nudge = )` shifts the event labels, never the points, by a
+fraction of the x range. In a circular layout the arc length between two angles
+shrinks with the radius, so labels on deep nodes crowd near the centre;
+increasing `nudge` pushes them outwards where the same angular separation
+covers more room.
+
+```{r}
+#| label: tuning-nudge
+#| fig-width: 6
+#| fig-height: 5
+#| fig-cap: Event labels pushed outwards by nudge in a circular layout.
+pc <- ggtree(tr, layout = "circular")
+pc$data$event <- NA_character_
+pc$data$event[which(!pc$data$isTip)[1:2]] <- c("mut-A", "mut-B")
+pc + geom_branch_event("event", nudge = 0.15)
+```
+
+`name =` sets the legend title of `geom_clone_shared()`,
+`geom_clone_assignment()`, `geom_clone_prevalence()` and `geom_tip_event()`,
+and an explicit `palette` gives that layer its own scale (through
+`ggnewscale`), so two layers that colour different clone sets do not overwrite
+each other.
+
+```{r}
+#| label: tuning-palette
+#| fig-width: 9
+#| fig-height: 5
+#| fig-cap: A shared-clone track and a prevalence track, each with its own palette and legend title.
+pc <- ggtree(tr)
+pc$data$clone <- ifelse(pc$data$isTip,
+                        c("C1", "C1", "C2", "C2")[
+                            match(pc$data$label, letters[1:4])],
+                        NA_character_)
+pc$data$group <- ifelse(pc$data$isTip,
+                        c("G1", "G2", "G1", "G2")[
+                            match(pc$data$label, letters[1:4])],
+                        NA_character_)
+pc +
+    geom_clone_shared(clone = "clone", groups = "group",
+                      name = "Shared clone") +
+    geom_clone_prevalence(long, facet = TRUE, offset = 0.16,
+                          name = "Prevalence") +
+    geom_tiplab()
+```
+
+Finally, `geom_tip_metric(limits = )` restricts the pseudo axis of that track
+only and never changes the tree coordinates; use it instead of `xlim()` or
+`scale_x_*()`, which act on the shared x scale of the whole plot.
 
 # Other clonal lineage trees
 

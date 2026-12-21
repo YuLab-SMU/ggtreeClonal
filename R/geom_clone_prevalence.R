@@ -31,6 +31,7 @@
 #'   that tip's timepoints into one bar; `"line"` connects a tip's timepoints
 #'   with a line at `x = value`; `"area"` fills the same shape.
 #' @param palette optional named vector mapping clone labels to colours.
+#' @param name legend title for the colour/fill scale (default `"Clone"`).
 #' @param ... additional arguments passed to [ggtreeExtra::geom_fruit()],
 #'   such as `offset`, `pwidth`, `width`, `axis.params` or `mapping`. A special
 #'   `gap` argument (default `0.02`) sets the spacing between consecutive
@@ -42,9 +43,19 @@
 #' @details
 #' The `geom = "stack"` track stacks the prevalence values of every
 #' timepoint of a tip into one bar, so the bar width is the sum over
-#' timepoints rather than the prevalence at a single time. Use `geom =
-#' "line"` (or `"area"`) for a faithful per-time series, or `facet = TRUE`
-#' for one bar per timepoint.
+#' timepoints rather than the prevalence at a single time. Use `facet = TRUE`
+#' for one bar per timepoint, which keeps every track beside the tips.
+#'
+#' With `facet = TRUE` every timepoint is its own track, and `geom_fruit()`
+#' normalises each track separately, so bar lengths are comparable *within* a
+#' timepoint but not across timepoints; read the panels as shapes over time,
+#' not as absolute lengths.
+#'
+#' `geom = "line"` and `geom = "area"` draw a per-time series instead, but
+#' `geom_fruit()` normalises their values and then ignores `offset`, so those
+#' tracks start at the left edge of the tree and cannot be pushed outwards;
+#' they cannot carry a pseudo axis either. Use `geom = "stack"`, or
+#' `facet = TRUE`, when the track has to sit beside the tips with a scale.
 #'
 #' Confidence bounds are read from columns literally named `lower` and
 #' `upper` in `data`. They are drawn as two bounding `geom_line` layers in
@@ -83,11 +94,12 @@
 geom_clone_prevalence <- function(data, clone = "clone", time = "timepoint",
                                   value = "prev", track = NULL,
                                   geom = c("stack", "line", "area"),
-                                  palette = NULL, ..., facet = FALSE) {
+                                  palette = NULL, ..., facet = FALSE,
+                                  name = "Clone") {
     geom <- match.arg(geom)
     structure(list(data = data, clone = clone, time = time, value = value,
                    track = track, geom = geom, palette = palette,
-                   facet = facet, params = list(...)),
+                   facet = facet, name = name, params = list(...)),
               class = "clone_prevalence_layer")
 }
 
@@ -211,8 +223,24 @@ ggplot_add.clone_prevalence_layer <- function(object, plot, object_name, ...) {
 
     key <- rlang::sym(".gcp_clone")
     lab <- rlang::sym("label")
-    use_fill <- FALSE
-    use_colour <- FALSE
+    ## A line track maps colour, everything else maps fill. The scale has to be
+    ## added BEFORE the layers: ggnewscale::new_scale_fill() only affects
+    ## layers added after it, so adding it later would leave this track on the
+    ## previous palette (and draw the clone values in the fallback grey).
+    use_colour <- identical(object$geom, "line")
+    use_fill <- !use_colour
+    plot <- plot + ggplot2::labs(fill = object$name, colour = object$name)
+    ## With an explicit palette this track starts its own scale layer, so an
+    ## earlier fill/colour scale (for example from geom_clone_shared()) does
+    ## not swallow its clone values. Without a palette the track follows the
+    ## plot's existing scale, which is what a single-layer plot wants.
+    if (!is.null(object$palette)) {
+        if (use_fill) {
+            plot <- .add_fill_scale(plot, object$palette, object$name)
+        } else {
+            plot <- .add_colour_scale(plot, object$palette, object$name)
+        }
+    }
 
     if (isTRUE(object$facet)) {
         times <- unique(long$.gcp_time)
@@ -247,10 +275,20 @@ ggplot_add.clone_prevalence_layer <- function(object, plot, object_name, ...) {
                 gm <- "geom_area"
                 mp <- ggplot2::aes(group = !!lab, fill = !!key)
                 use_fill <- TRUE
+                warning("geom_clone_prevalence(geom = \"area\"): ",
+                        "ggtreeExtra cannot offset an area track, so it is ",
+                        "drawn from the left edge of the tree. Use ",
+                        "geom = \"stack\" or facet = TRUE to place it ",
+                        "beside the tips.", call. = FALSE)
             } else {
                 gm <- "geom_line"
                 mp <- ggplot2::aes(group = !!lab, colour = !!key)
                 use_colour <- TRUE
+                warning("geom_clone_prevalence(geom = \"line\"): ",
+                        "ggtreeExtra cannot offset a line track, so it is ",
+                        "drawn from the left edge of the tree. Use ",
+                        "geom = \"stack\" or facet = TRUE to place it ",
+                        "beside the tips.", call. = FALSE)
             }
             plot <- .fruit_add_tip_panel(plot, sub, gm, tp, mapping = mp)
 
@@ -273,13 +311,5 @@ ggplot_add.clone_prevalence_layer <- function(object, plot, object_name, ...) {
         }
     }
 
-    if (!is.null(object$palette)) {
-        if (use_fill && !.gcp_has_scale(plot, "fill")) {
-            plot <- plot + ggplot2::scale_fill_manual(values = object$palette)
-        }
-        if (use_colour && !.gcp_has_scale(plot, "colour")) {
-            plot <- plot + ggplot2::scale_colour_manual(values = object$palette)
-        }
-    }
     plot
 }

@@ -13,7 +13,8 @@ geom_clone_prevalence(
   geom = c("stack", "line", "area"),
   palette = NULL,
   ...,
-  facet = FALSE
+  facet = FALSE,
+  name = "Clone"
 )
 }
 \arguments{
@@ -51,6 +52,8 @@ tracks and is removed before forwarding. Do not pass \code{xlim()} or
 \item{facet}{logical. When \code{TRUE}, draw one tip-aligned track per
 timepoint (a horizontal bar of that time's prevalence), stacked with
 increasing offsets; when \code{FALSE} (default), draw a single merged track.}
+
+\item{name}{legend title for the colour/fill scale (default \code{"Clone"}).}
 }
 \value{
 a layer that can be added to a \code{ggtree} plot with \code{+}.
@@ -71,8 +74,19 @@ response.
 \details{
 The \code{geom = "stack"} track stacks the prevalence values of every
 timepoint of a tip into one bar, so the bar width is the sum over
-timepoints rather than the prevalence at a single time. Use \code{geom = "line"} (or \code{"area"}) for a faithful per-time series, or \code{facet = TRUE}
-for one bar per timepoint.
+timepoints rather than the prevalence at a single time. Use \code{facet = TRUE}
+for one bar per timepoint, which keeps every track beside the tips.
+
+With \code{facet = TRUE} every timepoint is its own track, and \code{geom_fruit()}
+normalises each track separately, so bar lengths are comparable \emph{within} a
+timepoint but not across timepoints; read the panels as shapes over time,
+not as absolute lengths.
+
+\code{geom = "line"} and \code{geom = "area"} draw a per-time series instead, but
+\code{geom_fruit()} normalises their values and then ignores \code{offset}, so those
+tracks start at the left edge of the tree and cannot be pushed outwards;
+they cannot carry a pseudo axis either. Use \code{geom = "stack"}, or
+\code{facet = TRUE}, when the track has to sit beside the tips with a scale.
 
 Confidence bounds are read from columns literally named \code{lower} and
 \code{upper} in \code{data}. They are drawn as two bounding \code{geom_line} layers in

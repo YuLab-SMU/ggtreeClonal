@@ -11,6 +11,7 @@ geom_clone_assignment(
   palette = NULL,
   chain = NULL,
   geom = ggplot2::geom_col,
+  name = "Clone",
   ...
 )
 }
@@ -46,6 +47,8 @@ own palette key and colour.}
 
 \item{geom}{geometric function used to draw the bars; defaults to
 \code{\link[ggplot2:geom_col]{ggplot2::geom_col()}}. Accepts a bare name, a call or a string.}
+
+\item{name}{legend title for the fill scale (default \code{"Clone"}).}
 
 \item{...}{additional arguments passed to \code{\link[ggtreeExtra:geom_fruit]{ggtreeExtra::geom_fruit()}},
 such as \code{offset}, \code{pwidth} or \code{axis.params}. A \code{mapping} supplied here

@@ -12,6 +12,7 @@ geom_clone_shared(
   label = TRUE,
   matrix = FALSE,
   connect = FALSE,
+  name = "Clone",
   ...
 )
 }
@@ -45,6 +46,8 @@ groups. All such pairs are drawn (\code{utils::combn()}), which is fine for
 moderate clone sizes; a clone with a single tip contributes no link.
 Internal data columns \code{.gc_t1} and \code{.gc_t2} are used so the link data
 never collides with the tree's own \code{clone}/\code{group} columns.}
+
+\item{name}{legend title for the fill scale (default \code{"Clone"}).}
 
 \item{...}{additional arguments passed to \code{\link[ggtreeExtra:geom_fruit]{ggtreeExtra::geom_fruit()}} for
 the bar track, such as \code{offset}, \code{pwidth} or \code{axis.params}. A \code{mapping}

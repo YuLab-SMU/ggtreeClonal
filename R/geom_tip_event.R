@@ -26,6 +26,7 @@
 #'   such as `offset`, `pwidth`, `width` or `mapping`. A `geom` argument (a
 #'   bare name, a call or a string, defaulting to [ggplot2::geom_point()])
 #'   overrides the geom used to draw the events.
+#' @param name legend title for the colour/shape scale (default `"Event"`).
 #' @param label_event logical; when `TRUE`, draw the event type as text next
 #'   to each event point.
 #' @return a layer that can be added to a `ggtree` plot with `+`.
@@ -50,7 +51,7 @@
 #' pc + geom_tip_event(ev)
 geom_tip_event <- function(data, label = "label", x = "time", event = "event",
                            track = c("below", "above"), palette = NULL, ...,
-                           label_event = FALSE) {
+                           label_event = FALSE, name = "Event") {
     track <- match.arg(track)
     qdots <- rlang::enquos(...)
     gexpr <- qdots$geom
@@ -59,7 +60,7 @@ geom_tip_event <- function(data, label = "label", x = "time", event = "event",
     params <- lapply(qdots, rlang::eval_tidy)
     structure(list(data = data, label = label, x = x, event = event,
                    track = track, palette = palette, geom = gname,
-                   label_event = label_event, params = params),
+                   label_event = label_event, name = name, params = params),
               class = "tip_event_layer")
 }
 
@@ -126,13 +127,11 @@ ggplot_add.tip_event_layer <- function(object, plot, object_name, ...) {
             mapping = ggplot2::aes(label = !!evkey))
     }
 
+    ## The colour/shape column is an internal name (`.gcp_event`); set the
+    ## legend titles so neither leaks into the plot.
+    plot <- plot + ggplot2::labs(colour = object$name, shape = object$name)
     if (!is.null(object$palette)) {
-        has_colour <- any(vapply(plot$scales$scales,
-                                 function(s) "colour" %in% s$aesthetics,
-                                 logical(1)))
-        if (!has_colour) {
-            plot <- plot + ggplot2::scale_colour_manual(values = object$palette)
-        }
+        plot <- .add_colour_scale(plot, object$palette, object$name)
     }
     plot
 }

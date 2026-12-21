@@ -137,6 +137,7 @@ clone_shared <- function(x, clone = "clone", groups = "group",
 #'   to the returned plot as `attr(p, "shared_matrix")`. Retrieve it with
 #'   `attr(p, "shared_matrix")` after adding the layer. It is metadata only
 #'   and is not drawn.
+#' @param name legend title for the fill scale (default `"Clone"`).
 #' @param connect logical; if `TRUE` add [ggtree::geom_taxalink()] curves
 #'   between tips of the same shared clone that belong to *different*
 #'   groups. All such pairs are drawn (`utils::combn()`), which is fine for
@@ -175,11 +176,11 @@ clone_shared <- function(x, clone = "clone", groups = "group",
 geom_clone_shared <- function(clone = "clone", groups = "group",
                               min_groups = 2, palette = NULL,
                               label = TRUE, matrix = FALSE,
-                              connect = FALSE, ...) {
+                              connect = FALSE, name = "Clone", ...) {
     structure(list(clone = clone, groups = groups,
                    min_groups = min_groups,
                    palette = palette, label = label,
-                   matrix = matrix, connect = connect,
+                   matrix = matrix, connect = connect, name = name,
                    params = list(...)),
               class = "clone_shared_layer")
 }
@@ -221,10 +222,11 @@ ggplot_add.clone_shared_layer <- function(object, plot, object_name, ...) {
     }
 
     pal <- .shared_clone_palette(shared, object$palette)
-    has_fill <- any(vapply(plot$scales$scales,
-                           function(s) "fill" %in% s$aesthetics, logical(1)))
-    if (nrow(bar) && !has_fill) {
-        plot <- plot + ggplot2::scale_fill_manual(values = pal)
+    ## The fill column is an internal name (`.gc_shared`); always set the
+    ## legend title so it does not leak into the plot.
+    plot <- plot + ggplot2::labs(fill = object$name)
+    if (nrow(bar)) {
+        plot <- .add_fill_scale(plot, pal, object$name)
     }
 
     if (isTRUE(object$label)) {

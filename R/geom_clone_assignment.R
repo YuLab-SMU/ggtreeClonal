@@ -31,6 +31,7 @@
 #'   example, heavy and light chains. When given, the effective clone label
 #'   becomes `<clone>__<chain>` (e.g. `"C1__IGH"`), so each chain gets its
 #'   own palette key and colour.
+#' @param name legend title for the fill scale (default `"Clone"`).
 #' @param geom geometric function used to draw the bars; defaults to
 #'   [ggplot2::geom_col()]. Accepts a bare name, a call or a string.
 #' @param ... additional arguments passed to [ggtreeExtra::geom_fruit()],
@@ -62,13 +63,15 @@
 geom_clone_assignment <- function(clone = "clone", posterior = NULL,
                                   mode = c("ml", "stack", "both"),
                                   palette = NULL, chain = NULL,
-                                  geom = ggplot2::geom_col, ...) {
+                                  geom = ggplot2::geom_col, name = "Clone",
+                                  ...) {
     mode <- match.arg(mode)
     structure(list(clone = clone,
                    posterior = posterior,
                    mode = mode,
                    palette = palette,
                    chain = chain,
+                   name = name,
                    geom = .geom_name(rlang::enquo(geom)),
                    params = list(...)),
               class = "clone_assignment_layer")
@@ -236,10 +239,7 @@ ggplot_add.clone_assignment_layer <- function(object, plot, object_name, ...) {
                                      mapping = base_map)
     }
 
-    has_fill <- any(vapply(plot$scales$scales,
-                           function(s) "fill" %in% s$aesthetics, logical(1)))
-    if (!has_fill) {
-        plot <- plot + ggplot2::scale_fill_manual(values = pal)
-    }
+    plot <- plot + ggplot2::labs(fill = object$name)
+    plot <- .add_fill_scale(plot, pal, object$name)
     plot
 }

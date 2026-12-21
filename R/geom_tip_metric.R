@@ -171,9 +171,9 @@ ggplot_add.tip_metric_layer <- function(object, plot, object_name, ...) {
         mp <- params$mapping
         anames <- if (is.null(mp)) character(0) else names(mp)
         if ("colour" %in% anames || "color" %in% anames) {
-            plot <- plot + ggplot2::scale_colour_manual(values = object$palette)
+            plot <- .add_colour_scale(plot, object$palette)
         } else {
-            plot <- plot + ggplot2::scale_fill_manual(values = object$palette)
+            plot <- .add_fill_scale(plot, object$palette)
         }
     }
     plot

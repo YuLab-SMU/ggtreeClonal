@@ -12,7 +12,8 @@ geom_tip_event(
   track = c("below", "above"),
   palette = NULL,
   ...,
-  label_event = FALSE
+  label_event = FALSE,
+  name = "Event"
 )
 }
 \arguments{
@@ -42,6 +43,8 @@ overrides the geom used to draw the events.}
 
 \item{label_event}{logical; when \code{TRUE}, draw the event type as text next
 to each event point.}
+
+\item{name}{legend title for the colour/shape scale (default \code{"Event"}).}
 }
 \value{
 a layer that can be added to a \code{ggtree} plot with \code{+}.

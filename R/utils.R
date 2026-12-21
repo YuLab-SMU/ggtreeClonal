@@ -105,6 +105,22 @@
     if (!is.null(mapping)) {
         merged <- utils::modifyList(merged, mapping)
     }
+    ## ggtreeExtra cannot compute its pseudo axis for a line/area track: the
+    ## plot builds but fails at draw time with "Problem while computing
+    ## position". Drop the axis (keeping the track) and say so, instead of
+    ## failing later during printing or ggsave().
+    if (geom %in% c("geom_line", "geom_area")) {
+        ap <- params$axis.params
+        axis <- if (is.null(ap) || is.null(ap$axis)) "none" else ap$axis
+        if (!identical(axis, "none")) {
+            warning("a pseudo axis is not supported for `", geom,
+                    "` tracks; drawing the track without an axis. ",
+                    "Use `limits` alone, or a bar geom such as `geom_col`, ",
+                    "if you need the axis ticks.", call. = FALSE)
+            ap$axis <- "none"
+            params$axis.params <- ap
+        }
+    }
     args <- c(list(data = data, mapping = merged,
                    geom = as.name(geom)), params)
     cl <- as.call(c(list(quote(ggtreeExtra::geom_fruit)), args))
@@ -134,6 +150,25 @@
          paste0("`", missing, "`", collapse = ", "),
          if (plural) " were not found in " else " was not found in ",
          where, call. = FALSE)
+}
+
+## Add a manual fill/colour scale, starting a new scale layer when the plot
+## already maps that aesthetic. Without this, combining two fill-mapped
+## layers (for example geom_clone_shared() and geom_clone_prevalence()) makes
+## the first layer's palette swallow the second one's values, which then draw
+## as grey.
+.add_fill_scale <- function(plot, values, name = NULL) {
+    has <- any(vapply(plot$scales$scales,
+                      function(s) "fill" %in% s$aesthetics, logical(1)))
+    if (has) plot <- plot + ggnewscale::new_scale_fill()
+    plot + ggplot2::scale_fill_manual(values = values, name = name)
+}
+
+.add_colour_scale <- function(plot, values, name = NULL) {
+    has <- any(vapply(plot$scales$scales,
+                      function(s) "colour" %in% s$aesthetics, logical(1)))
+    if (has) plot <- plot + ggnewscale::new_scale_colour()
+    plot + ggplot2::scale_colour_manual(values = values, name = name)
 }
 
 ## Apply a monotone transform to numeric per-tip values. For log transforms

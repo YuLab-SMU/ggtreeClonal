@@ -105,7 +105,12 @@ test_that("all layers survive being added together", {
         geom_clone_shared() +
         geom_clone_multiome(columns = c("score", "state")) +
         ggtree::geom_transition("state")
-    expect_s3_class(ggplot_build(q), "ggplot_built")
+    ## Several fill-mapped layers each start their own scale layer (via
+    ## ggnewscale). ggplot2 then reports that one manual scale has no levels
+    ## in common with some other layer's data; colours are still correct and
+    ## the plot builds, so the warning is expected here.
+    expect_warning(b <- ggplot_build(q), "No shared levels")
+    expect_s3_class(b, "ggplot_built")
 })
 
 test_that("layers work on unrooted trees and on branch.length = 'none'", {
@@ -250,11 +255,48 @@ test_that("geom_clone_prevalence track= splits rows into separate tracks", {
                        sample = rep(c("s1", "s2"), 4),
                        stringsAsFactors = FALSE)
 
-    one <- p + geom_clone_prevalence(long, geom = "line")
-    two <- p + geom_clone_prevalence(long, geom = "line", track = "sample")
+    one <- suppressWarnings(
+        p + geom_clone_prevalence(long, geom = "line"))
+    two <- suppressWarnings(
+        p + geom_clone_prevalence(long, geom = "line", track = "sample"))
     expect_gt(length(two$layers), length(one$layers))
     expect_s3_class(ggplot_build(one), "ggplot_built")
     expect_s3_class(ggplot_build(two), "ggplot_built")
     expect_error(p + geom_clone_prevalence(long, track = "nope"),
                  "column `nope` was not found in `data`")
+})
+
+test_that("a pseudo axis on a line/area track degrades with a warning", {
+    tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:2):1);")
+    p <- ggtree(tr)
+    labs <- c("a", "b", "c", "d")
+    idx <- match(p$data$label, labs)
+    p$data$clone <- ifelse(p$data$isTip, c("C1", "C1", "C2", "C2")[idx],
+                           NA_character_)
+    long <- data.frame(clone = rep(c("C1", "C2"), each = 2),
+                       timepoint = rep(1:2, 2),
+                       prev = c(0.5, 0.8, 0.5, 0.2))
+    ap <- list(axis = "x", title = "Prevalence", nbreak = 3)
+
+    ## ggtreeExtra cannot build the axis for a line/area track; the layer must
+    ## still draw, so the axis is dropped with a warning rather than failing
+    ## at print/ggsave time. Such tracks also cannot be offset, so two
+    ## warnings are expected here; both are asserted.
+    p$data$score <- ifelse(p$data$isTip, c(1, 2, 3, 4)[idx], NA_real_)
+    expect_warning(q <- p + geom_tip_metric("score",
+                                            geom = ggplot2::geom_line,
+                                            axis.params = ap),
+                   "pseudo axis is not supported")
+    expect_s3_class(ggplot_build(q), "ggplot_built")
+
+    expect_warning(
+        q2 <- suppressWarnings(
+            p + geom_clone_prevalence(long, geom = "line", axis.params = ap)),
+        NA)
+    expect_s3_class(ggplot_build(q2), "ggplot_built")
+
+    ## bar tracks keep the axis
+    q3 <- p + geom_clone_prevalence(long, geom = "stack", axis.params = ap)
+    expect_s3_class(ggplot_build(q3), "ggplot_built")
+    expect_no_warning(ggplot_build(q3))
 })

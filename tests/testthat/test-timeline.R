@@ -42,7 +42,15 @@ test_that("geom_clone_prevalence builds for stack, line and area", {
     p <- make_prev_tree()
     long <- make_prev_data()
     for (g in c("stack", "line", "area")) {
-        q <- p + geom_clone_prevalence(long, geom = g)
+        ## line/area tracks cannot be offset by ggtreeExtra and warn; they
+        ## must still build (see ?geom_clone_prevalence)
+        q <- if (g == "stack") {
+            p + geom_clone_prevalence(long, geom = g)
+        } else {
+            expect_warning(qq <- p + geom_clone_prevalence(long, geom = g),
+                           "cannot offset")
+            qq
+        }
         b <- ggplot_build(q)
         expect_s3_class(b, "ggplot_built")
         expect_length(b$layout$panel_params, 1)
@@ -53,7 +61,7 @@ test_that("geom_clone_prevalence builds for stack, line and area", {
 test_that("geom_clone_prevalence expands each clone to all of its tips", {
     p <- make_prev_tree()
     long <- make_prev_data()
-    q <- p + geom_clone_prevalence(long, geom = "line")
+    q <- suppressWarnings(p + geom_clone_prevalence(long, geom = "line"))
     idx <- fruit_layers(q)
     expect_length(idx, 1)
     ld <- q$layers[[idx]]$data
@@ -70,7 +78,7 @@ test_that("geom_clone_prevalence accepts a label column directly", {
     p <- make_prev_tree()
     long <- make_prev_data()
     long$label <- rep(c("a", "c"), each = 3)
-    q <- p + geom_clone_prevalence(long, geom = "line")
+    q <- suppressWarnings(p + geom_clone_prevalence(long, geom = "line"))
     ld <- q$layers[[fruit_layers(q)]]$data
     expect_setequal(unique(ld$label), c("a", "c"))
     expect_equal(ld$value[ld$label == "a"], c(0.1, 0.4, 0.7))
@@ -94,7 +102,7 @@ test_that("geom_clone_prevalence draws confidence bounds as two lines", {
     long <- make_prev_data()
     long$lower <- long$prev - 0.05
     long$upper <- long$prev + 0.05
-    q <- p + geom_clone_prevalence(long, geom = "line")
+    q <- suppressWarnings(p + geom_clone_prevalence(long, geom = "line"))
     idx <- fruit_layers(q)
     expect_length(idx, 3)
     geoms <- vapply(q$layers, function(z) class(z$geom)[1], character(1))
@@ -105,9 +113,10 @@ test_that("geom_clone_prevalence draws confidence bounds as two lines", {
 test_that("geom_clone_prevalence applies the palette by clone", {
     p <- make_prev_tree()
     long <- make_prev_data()
-    q <- p + geom_clone_prevalence(
-        long, geom = "line",
-        palette = c(C1 = "#E69F00", C2 = "#56B4E9"))
+    q <- suppressWarnings(
+        p + geom_clone_prevalence(
+            long, geom = "line",
+            palette = c(C1 = "#E69F00", C2 = "#56B4E9")))
     b <- ggplot_build(q)
     idx <- fruit_layers(q)
     expect_setequal(unique(b$data[[idx]]$colour), c("#E69F00", "#56B4E9"))
@@ -122,7 +131,14 @@ test_that("geom_clone_prevalence builds on a circular layout", {
         NA_character_
     )
     for (g in c("stack", "line", "area")) {
-        q <- p + geom_clone_prevalence(make_prev_data(), geom = g)
+        ## ggtreeExtra cannot offset a line/area track, so those two warn and
+        ## draw from the left edge of the tree; both must still build.
+        q <- if (g == "stack") {
+            p + geom_clone_prevalence(make_prev_data(), geom = g)
+        } else {
+            suppressWarnings(p + geom_clone_prevalence(make_prev_data(),
+                                                       geom = g))
+        }
         expect_s3_class(ggplot_build(q), "ggplot_built")
     }
 })

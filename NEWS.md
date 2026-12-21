@@ -1,5 +1,6 @@
-# ggtreeClonal 0.0.1.013
+# ggtreeClonal 0.99.0
 
++ version reset to 0.99.0 for the Bioconductor submission and the R dependency follows the current release; `SingleCell` added to biocViews (2026-12-21, Mon)
 + legend titles no longer leak internal column names: `geom_clone_shared()`, `geom_clone_assignment()`, `geom_clone_prevalence()` and `geom_tip_event()` set the title themselves (and accept a `name` argument) (2026-12-21, Mon)
 + layers that map fill/colour now start their own scale layer with `ggnewscale` when one already exists, so combining two such layers no longer draws the second one's values in the fallback grey (2026-12-21, Mon)
 + `geom_clone_prevalence()` documents that `geom = "line"`/`"area"` cannot be offset by `ggtreeExtra` and that faceted tracks are normalised per timepoint; a pseudo axis on a line/area track now warns and drops the axis instead of failing at draw time (2026-12-21, Mon)

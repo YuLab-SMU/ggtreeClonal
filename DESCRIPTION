@@ -1,6 +1,6 @@
 Package: ggtreeClonal
 Title: Visualize Clonal Lineage Trees with 'ggtree'
-Version: 0.0.1.013
+Version: 0.99.0
 Authors@R: c(
     person(given = "Guangchuang", family = "Yu",
            email = "guangchuangyu@gmail.com",
@@ -19,7 +19,7 @@ Description: 'ggtreeClonal' extends 'ggtree' with layers and helpers for
     tables. Immune repertoire lineage trees are one application among
     others.
 Depends:
-    R (>= 4.2.0)
+    R (>= 4.6.0)
 Imports:
     grDevices,
     ggplot2,
@@ -39,7 +39,7 @@ Suggests:
     tibble,
     tidytree
 VignetteBuilder: quarto
-biocViews: Software, Visualization, Phylogenetics
+biocViews: Software, Visualization, Phylogenetics, SingleCell
 SystemRequirements: quarto
 License: Artistic-2.0
 Encoding: UTF-8
